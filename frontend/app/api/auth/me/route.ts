@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 import { getSession } from "@/lib/auth"
+import { connectDB } from "@/lib/db"
+import { User } from "@/models/user"
 
 export async function GET() {
   try {
@@ -9,12 +11,22 @@ export async function GET() {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
     }
 
+    await connectDB()
+    const user = await User.findById(session.id).select('name email role isPremium premiumTier premiumExpiresAt')
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 })
+    }
+
     return NextResponse.json({ 
       user: {
-        id: session.id,
-        name: session.name,
-        email: session.email,
-        role: session.role
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isPremium: user.isPremium,
+        premiumTier: user.premiumTier,
+        premiumExpiresAt: user.premiumExpiresAt
       }
     })
   } catch (error) {
