@@ -1,5 +1,6 @@
 import { connectDB } from './db'
 import { User } from '@/models/user'
+import { KYC } from '@/models/kyc'
 
 export interface KYCData {
   panNumber: string
@@ -31,8 +32,9 @@ export async function submitKYC(userId: string, kycData: KYCData): Promise<KYCVe
       return { success: false, status: 'rejected', message: 'User not found' }
     }
 
-    // Check if KYC already submitted
-    if (user.kycStatus === 'verified') {
+    // Check if KYC already exists
+    const existingKYC = await KYC.findOne({ userId })
+    if (existingKYC?.status === 'verified') {
       return { success: false, status: 'verified', message: 'KYC already verified' }
     }
 
@@ -42,25 +44,12 @@ export async function submitKYC(userId: string, kycData: KYCData): Promise<KYCVe
       return { success: false, status: 'rejected', message: 'Validation failed', errors }
     }
 
-    // Update user with KYC data
-    await User.findByIdAndUpdate(userId, {
-      kyc: {
-        ...kycData,
-        submittedAt: new Date(),
-        status: 'pending'
-      },
-      kycStatus: 'pending'
-    })
-
-    // In production, integrate with actual KYC verification service
-    // For now, auto-approve for demo purposes
-    setTimeout(async () => {
-      await User.findByIdAndUpdate(userId, {
-        'kyc.status': 'verified',
-        'kyc.verifiedAt': new Date(),
-        kycStatus: 'verified'
-      })
-    }, 5000) // 5 second delay for demo
+    // Create or update KYC record
+    await KYC.findOneAndUpdate(
+      { userId },
+      { ...kycData, status: 'pending' },
+      { upsert: true, new: true }
+    )
 
     return { 
       success: true, 
@@ -136,15 +125,15 @@ function verifyAadhaarChecksum(aadhaar: string): boolean {
 export async function getKYCStatus(userId: string) {
   try {
     await connectDB()
-    const user = await User.findById(userId).select('kycStatus kyc')
+    const kyc = await KYC.findOne({ userId })
     
-    if (!user) {
-      return { status: 'not_found' }
+    if (!kyc) {
+      return { status: 'not_submitted' }
     }
 
     return {
-      status: user.kycStatus || 'not_submitted',
-      kyc: user.kyc
+      status: kyc.status,
+      kyc
     }
   } catch (error) {
     console.error('Get KYC status error:', error)

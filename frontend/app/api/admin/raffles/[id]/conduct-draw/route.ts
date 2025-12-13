@@ -77,6 +77,25 @@ export async function POST(
       read: false
     })
 
+    // Send winner email
+    if (winner) {
+      try {
+        const { sendEmail, emailTemplates } = await import('@/lib/email')
+        await sendEmail(
+          winner.email,
+          '🎉 You Won! - WinSphere',
+          emailTemplates.winnerAnnouncement(
+            winner.name,
+            raffle.title,
+            raffle.prize,
+            winningTicket.ticketNumber
+          )
+        )
+      } catch (emailError) {
+        console.error('Failed to send winner email:', emailError)
+      }
+    }
+
     // Create notifications for all participants
     const participantIds = [...new Set(tickets.map(t => t.userId.toString()))]
     const loserNotifications = participantIds

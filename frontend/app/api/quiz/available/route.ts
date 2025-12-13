@@ -13,14 +13,22 @@ export async function GET() {
 
     await connectDB()
 
-    // Get all active quizzes (templates, not raffle-specific)
-    const quizzes = await Quiz.find({ isActive: true, isTemplate: true })
-      .select('title category difficulty passingScore timeLimit attemptsAllowed')
+    // Get all active quizzes with active raffle data
+    const quizzes = await Quiz.find({ isActive: true, raffleId: { $exists: true } })
+      .populate({
+        path: 'raffleId',
+        match: { status: 'active' },
+        select: 'title prize status'
+      })
+      .select('title raffleId category difficulty passingScore timeLimit attemptsAllowed')
       .lean()
+    
+    // Filter out quizzes where raffle is not active
+    const activeQuizzes = quizzes.filter(q => q.raffleId)
 
     // Get user's attempts for each quiz
     const quizzesWithAttempts = await Promise.all(
-      quizzes.map(async (quiz) => {
+      activeQuizzes.map(async (quiz) => {
         const attempts = await QuizAttempt.countDocuments({
           userId: session.id,
           quizId: quiz._id

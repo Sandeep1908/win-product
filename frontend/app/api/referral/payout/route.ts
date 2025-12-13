@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { connectDB } from "@/lib/db"
 import { Affiliate } from "@/models/affiliate"
+import { Payout } from "@/models/payout"
 import { getSession } from "@/lib/auth"
 
 export async function POST(request: Request) {
@@ -27,13 +28,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Minimum payout amount is ₹100" }, { status: 400 })
     }
 
-    affiliate.pendingEarnings -= amount
-    affiliate.paidEarnings += amount
-    await affiliate.save()
+    const payout = await Payout.create({
+      userId: session.id,
+      amount,
+      status: 'pending'
+    })
 
     return NextResponse.json({
       message: "Payout request submitted successfully",
       amount,
+      payoutId: payout._id,
       remainingBalance: affiliate.pendingEarnings
     })
   } catch (error) {

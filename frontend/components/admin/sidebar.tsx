@@ -15,6 +15,8 @@ import {
   LogOut,
   HelpCircle,
   Play,
+  CheckCircle,
+  DollarSign,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -31,6 +33,8 @@ const navigation = [
   { name: "Raffles", href: "/admin/raffles", icon: Gift },
   { name: "Live Draws", href: "/admin/live-draws", icon: Play },
   { name: "Quizzes", href: "/admin/quizzes", icon: HelpCircle },
+  { name: "KYC Requests", href: "/admin/kyc", icon: CheckCircle },
+  { name: "Payouts", href: "/admin/payouts", icon: DollarSign },
   { name: "Analytics", href: "/admin/analytics", icon: TrendingUp },
   { name: "Reports", href: "/admin/reports", icon: FileText },
   { name: "Winners", href: "/admin/winners", icon: Trophy },

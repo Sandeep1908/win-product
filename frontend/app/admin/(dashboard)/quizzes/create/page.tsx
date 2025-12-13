@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -24,14 +24,23 @@ export default function CreateQuizPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  const [raffles, setRaffles] = useState<any[]>([])
   const [formData, setFormData] = useState({
     title: "",
+    raffleId: "",
     category: "general",
     difficulty: "medium",
     passingScore: 70,
     timeLimit: 60,
     attemptsAllowed: 3
   })
+
+  useEffect(() => {
+    fetch('/api/admin/raffles').then(r => r.json()).then(data => {
+      const activeRaffles = (data.raffles || []).filter((r: any) => r.status === 'active')
+      setRaffles(activeRaffles)
+    })
+  }, [])
   const [questions, setQuestions] = useState<Question[]>([
     { question: "", options: ["", "", "", ""], correctAnswer: 0, explanation: "", difficulty: "medium" }
   ])
@@ -111,6 +120,21 @@ export default function CreateQuizPage() {
             <CardTitle>Quiz Details</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Associated Raffle *</Label>
+              <Select value={formData.raffleId} onValueChange={(v) => setFormData({...formData, raffleId: v})} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a raffle" />
+                </SelectTrigger>
+                <SelectContent>
+                  {raffles.map(r => (
+                    <SelectItem key={r._id} value={r._id}>{r.title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Users who pass this quiz will get a free ticket for this raffle</p>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Title</Label>

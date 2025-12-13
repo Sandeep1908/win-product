@@ -209,7 +209,31 @@ export default function DashboardPage() {
       </div>
 
       {/* KYC Status Alert */}
-      {(!stats.kycStatus || stats.kycStatus === 'not_submitted') && (
+      {stats.kycStatus === 'verified' ? (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="flex items-center justify-between p-6">
+            <div className="flex items-center gap-4">
+              <Shield className="h-8 w-8 text-green-600" />
+              <div>
+                <h3 className="font-semibold text-green-900">🎉 KYC Verified!</h3>
+                <p className="text-sm text-green-700">You can now participate in all raffles</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : stats.kycStatus === 'pending' ? (
+        <Card className="border-yellow-200 bg-yellow-50">
+          <CardContent className="flex items-center justify-between p-6">
+            <div className="flex items-center gap-4">
+              <Shield className="h-8 w-8 text-yellow-600" />
+              <div>
+                <h3 className="font-semibold text-yellow-900">KYC Under Review</h3>
+                <p className="text-sm text-yellow-700">We'll notify you once verified</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (!stats.kycStatus || stats.kycStatus === 'not_submitted') && (
         <Card className="border-orange-200 bg-orange-50">
           <CardContent className="flex items-center justify-between p-6">
             <div className="flex items-center gap-4">

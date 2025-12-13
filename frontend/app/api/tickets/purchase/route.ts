@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { connectDB } from "@/lib/db"
 import { Raffle } from "@/models/raffle"
 import { Transaction } from "@/models/transaction"
+import { KYC } from "@/models/kyc"
 import { getSession } from "@/lib/auth"
 import { razorpay } from "@/lib/razorpay"
 
@@ -19,6 +20,15 @@ export async function POST(request: Request) {
     }
 
     await connectDB()
+
+    // Check KYC status
+    const kyc = await KYC.findOne({ userId: session.id })
+    if (!kyc || kyc.status !== 'verified') {
+      return NextResponse.json({ 
+        error: "KYC verification required",
+        message: "Please complete your KYC verification to participate in raffles"
+      }, { status: 403 })
+    }
 
     const raffle = await Raffle.findById(raffleId)
     if (!raffle) {

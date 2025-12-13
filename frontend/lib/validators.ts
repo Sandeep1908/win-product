@@ -48,6 +48,7 @@ export const updateProfileSchema = z.object({
 export const kycSchema = z.object({
   panNumber: z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, "Invalid PAN number"),
   aadhaarNumber: z.string().regex(/^[0-9]{12}$/, "Invalid Aadhaar number"),
+  dateOfBirth: z.string().min(1, "Date of birth is required"),
   address: z.string().min(10).max(200).transform(sanitizeString),
   city: z.string().min(2).max(50).transform(sanitizeString),
   state: z.string().min(2).max(50).transform(sanitizeString),

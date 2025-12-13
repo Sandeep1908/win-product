@@ -1,5 +1,7 @@
 import { RaffleDetailClient } from "./raffle-detail-client"
 import { getSession } from "@/lib/auth"
+import { connectDB } from "@/lib/db"
+import { KYC } from "@/models/kyc"
 import { notFound } from "next/navigation"
 
 async function getRaffle(id: string) {
@@ -27,5 +29,12 @@ export default async function RaffleDetailPage({ params }: { params: Promise<{ i
     notFound()
   }
 
-  return <RaffleDetailClient raffle={raffle} user={session} />
+  let kycStatus = 'not_submitted'
+  if (session) {
+    await connectDB()
+    const kyc = await KYC.findOne({ userId: session.id })
+    kycStatus = kyc?.status || 'not_submitted'
+  }
+
+  return <RaffleDetailClient raffle={raffle} user={session} kycStatus={kycStatus} />
 }

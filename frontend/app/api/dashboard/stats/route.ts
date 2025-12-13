@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { Ticket } from "@/models/ticket"
 import { Raffle } from "@/models/raffle"
+import { KYC } from "@/models/kyc"
 
 export async function GET() {
   try {
@@ -39,11 +40,16 @@ export async function GET() {
     
     console.log('Recent tickets found:', recentTickets.length)
 
+    // Get KYC status
+    const kyc = await KYC.findOne({ userId: session.id })
+    const kycStatus = kyc?.status || 'not_submitted'
+
     return NextResponse.json({
       totalTickets: userTickets.length,
       activeRaffles: activeRaffles,
       totalWinnings: wonTickets.length,
       isPremium: false,
+      kycStatus,
       recentTickets: recentTickets.map(ticket => ({
         _id: ticket._id,
         raffleName: ticket.raffleId?.title || 'Unknown Raffle',

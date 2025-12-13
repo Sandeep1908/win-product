@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
     await connectDB()
 
-    const { quizId, raffleId, answers, timeSpent } = await request.json()
+    const { quizId, answers, timeSpent } = await request.json()
 
     // Get quiz
     const quiz = await Quiz.findById(quizId)
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const attempt = await QuizAttempt.create({
       userId: session.id,
       quizId,
-      raffleId,
+      raffleId: quiz.raffleId,
       answers,
       score,
       passed,
@@ -59,8 +59,8 @@ export async function POST(request: Request) {
 
     // If passed, generate free ticket
     let ticket = null
-    if (passed && raffleId) {
-      const raffle = await Raffle.findById(raffleId)
+    if (passed && quiz.raffleId) {
+      const raffle = await Raffle.findById(quiz.raffleId)
       if (raffle && raffle.status === 'active') {
         // Generate ticket number
         const ticketNumber = `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
@@ -83,6 +83,28 @@ export async function POST(request: Request) {
 
         // Check achievement
         await checkAchievement(session.id, 'QUIZ_MASTER')
+
+        // Send email
+        try {
+          const { User } = await import('@/models/user')
+          const user = await User.findById(session.id)
+          if (user) {
+            const { sendEmail, emailTemplates } = await import('@/lib/email')
+            await sendEmail(
+              user.email,
+              'Quiz Passed - Free Ticket Earned!',
+              emailTemplates.quizPass(
+                user.name,
+                quiz.title,
+                score,
+                ticket.ticketNumber,
+                raffle.title
+              )
+            )
+          }
+        } catch (emailError) {
+          console.error('Failed to send quiz pass email:', emailError)
+        }
       }
     }
 

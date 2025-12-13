@@ -96,6 +96,21 @@ export async function POST(request: Request) {
           affiliate.totalEarnings += commissionAmount
           affiliate.pendingEarnings += commissionAmount
           await affiliate.save()
+
+          // Send commission email to referrer
+          try {
+            const referrer = await User.findById(user.referredBy)
+            if (referrer) {
+              const { sendEmail, emailTemplates } = await import('@/lib/email')
+              await sendEmail(
+                referrer.email,
+                'Referral Commission Earned!',
+                emailTemplates.referralEarning(referrer.name, commissionAmount, user.name)
+              )
+            }
+          } catch (emailError) {
+            console.error('Failed to send referral email:', emailError)
+          }
         }
       }
 

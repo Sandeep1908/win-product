@@ -10,6 +10,7 @@ import Link from "next/link"
 interface Quiz {
   _id: string
   title: string
+  raffleId: { _id: string; title: string; prize: string }
   category: string
   difficulty: string
   passingScore: number
@@ -87,6 +88,9 @@ export default function QuizzesPage() {
                       <Brain className="h-5 w-5" />
                       {quiz.title}
                     </CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      🎁 Win: {quiz.raffleId?.prize || 'Prize'}
+                    </p>
                     <div className="flex items-center gap-2 mt-2">
                       <Badge variant="outline">{quiz.category}</Badge>
                       <Badge className={getDifficultyColor(quiz.difficulty)}>

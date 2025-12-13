@@ -32,9 +32,10 @@ interface RaffleDetailClientProps {
     name: string
     email: string
   } | null
+  kycStatus?: string
 }
 
-export function RaffleDetailClient({ raffle, user }: RaffleDetailClientProps) {
+export function RaffleDetailClient({ raffle, user, kycStatus }: RaffleDetailClientProps) {
   const [buyModalOpen, setBuyModalOpen] = useState(false)
   const progress = calculateProgress(raffle.soldTickets, raffle.totalTickets)
   const isEnded = new Date(raffle.drawDate) < new Date()
@@ -171,24 +172,36 @@ export function RaffleDetailClient({ raffle, user }: RaffleDetailClientProps) {
                   <p className="font-semibold text-orange-900">Raffle Expired</p>
                   <p className="text-sm text-orange-700 mt-1">This raffle is no longer available</p>
                 </div>
-              ) : (
+              ) : !user ? (
                 <>
-                  <Button size="lg" className="w-full" onClick={() => setBuyModalOpen(true)}>
+                  <Button size="lg" className="w-full" disabled>
                     Buy Tickets - {formatCurrency(raffle.ticketPrice)} each
                   </Button>
-                  {!user && (
-                    <p className="mt-2 text-center text-sm text-muted-foreground">
-                      <Link href="/login" className="text-primary hover:underline">
-                        Login
-                      </Link>{" "}
-                      or{" "}
-                      <Link href="/register" className="text-primary hover:underline">
-                        Register
-                      </Link>{" "}
-                      to purchase tickets
-                    </p>
-                  )}
+                  <p className="mt-2 text-center text-sm text-muted-foreground">
+                    <Link href="/login" className="text-primary hover:underline">
+                      Login
+                    </Link>{" "}
+                    or{" "}
+                    <Link href="/register" className="text-primary hover:underline">
+                      Register
+                    </Link>{" "}
+                    to purchase tickets
+                  </p>
                 </>
+              ) : kycStatus !== 'verified' ? (
+                <>
+                  <div className="rounded-lg bg-orange-50 border border-orange-200 p-4 text-center">
+                    <p className="font-semibold text-orange-900">KYC Verification Required</p>
+                    <p className="text-sm text-orange-700 mt-1">Complete your KYC to participate in raffles</p>
+                  </div>
+                  <Button size="lg" className="w-full mt-3" asChild>
+                    <Link href="/dashboard/kyc">Complete KYC</Link>
+                  </Button>
+                </>
+              ) : (
+                <Button size="lg" className="w-full" onClick={() => setBuyModalOpen(true)}>
+                  Buy Tickets - {formatCurrency(raffle.ticketPrice)} each
+                </Button>
               )}
             </div>
 
