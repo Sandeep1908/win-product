@@ -98,17 +98,18 @@ export default function PremiumPage() {
   const { toast } = useToast()
 
   useEffect(() => {
-    if (user) {
+    if (user && !userPremium) {
       fetch('/api/auth/me')
         .then(res => res.json())
         .then(data => setUserPremium(data.user))
+        .catch(err => console.error('Failed to fetch user:', err))
     }
-  }, [user])
+  }, [user, userPremium])
 
   const getCurrentTierIndex = () => {
-    if (!userPremium?.isPremium) return -1
+    if (!premiumData?.isPremium) return -1
     const tiers = ['basic', 'pro', 'elite']
-    return tiers.indexOf(userPremium.premiumTier)
+    return tiers.indexOf(premiumData.premiumTier)
   }
 
   const canUpgrade = (planId: string) => {
@@ -119,7 +120,7 @@ export default function PremiumPage() {
   }
 
   const isCurrentPlan = (planId: string) => {
-    return userPremium?.isPremium && userPremium.premiumTier === planId
+    return premiumData?.isPremium && premiumData.premiumTier === planId
   }
 
   const handleSubscribe = async (planId: string, price: number) => {
@@ -136,7 +137,7 @@ export default function PremiumPage() {
       return
     }
 
-    if (!canUpgrade(planId) && userPremium?.isPremium) {
+    if (!canUpgrade(planId) && premiumData?.isPremium) {
       toast({
         title: "Cannot Downgrade",
         description: "Please contact support to change your plan",
@@ -221,6 +222,9 @@ export default function PremiumPage() {
   const isExpired = userPremium?.premiumExpiresAt && new Date(userPremium.premiumExpiresAt) < new Date()
   const isActive = userPremium?.isPremium && !isExpired
 
+  // Use user context data if available
+  const premiumData = userPremium || user
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       <div className="container mx-auto px-4 py-16 text-center">
@@ -230,7 +234,7 @@ export default function PremiumPage() {
         </h1>
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
           {isActive 
-            ? `You're on the ${userPremium.premiumTier.charAt(0).toUpperCase() + userPremium.premiumTier.slice(1)} plan`
+            ? `You're on the ${premiumData.premiumTier.charAt(0).toUpperCase() + premiumData.premiumTier.slice(1)} plan`
             : "Get more tickets, better odds, and exclusive access to premium raffles"}
         </p>
       </div>
@@ -243,10 +247,10 @@ export default function PremiumPage() {
                 <div>
                   <h3 className="text-lg font-semibold flex items-center gap-2">
                     <Crown className="h-5 w-5 text-amber-500" />
-                    Current Plan: {userPremium.premiumTier.charAt(0).toUpperCase() + userPremium.premiumTier.slice(1)}
+                    Current Plan: {premiumData.premiumTier.charAt(0).toUpperCase() + premiumData.premiumTier.slice(1)}
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Expires on {new Date(userPremium.premiumExpiresAt).toLocaleDateString()}
+                    Expires on {new Date(premiumData.premiumExpiresAt).toLocaleDateString()}
                   </p>
                 </div>
                 <Badge className="bg-green-100 text-green-800">Active</Badge>
