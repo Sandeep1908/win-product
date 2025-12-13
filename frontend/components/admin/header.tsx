@@ -4,7 +4,8 @@ import Link from "next/link"
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet"
+import { VisuallyHidden } from "@/components/ui/visually-hidden"
 import { cn } from "@/lib/utils"
 import { Shield, Menu, LayoutDashboard, Gift, Users, Trophy, FileText, Settings, LogOut } from "lucide-react"
 
@@ -36,6 +37,10 @@ export function AdminHeader({ admin }: AdminHeaderProps) {
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="w-64 p-0">
+          <VisuallyHidden>
+            <SheetTitle>Admin Navigation Menu</SheetTitle>
+            <SheetDescription>Access admin panel navigation and settings</SheetDescription>
+          </VisuallyHidden>
           <div className="flex h-full flex-col">
             <div className="flex h-16 items-center gap-2 border-b border-border px-6">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary">

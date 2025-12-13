@@ -4,7 +4,8 @@ import Link from "next/link"
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet"
+import { VisuallyHidden } from "@/components/ui/visually-hidden"
 import { cn } from "@/lib/utils"
 import { Trophy, Menu, LayoutDashboard, Ticket, Gift, User, Users, LogOut, Home } from "lucide-react"
 import { NotificationBell } from "@/components/notifications/notification-bell"
@@ -37,6 +38,10 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="w-64 p-0">
+          <VisuallyHidden>
+            <SheetTitle>Navigation Menu</SheetTitle>
+            <SheetDescription>Access dashboard navigation and user options</SheetDescription>
+          </VisuallyHidden>
           <div className="flex h-full flex-col">
             {/* Logo */}
             <div className="flex h-16 items-center gap-2 border-b border-border px-6">

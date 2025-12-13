@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { Breadcrumb } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -48,13 +49,11 @@ export function RaffleDetailClient({ raffle, user, kycStatus }: RaffleDetailClie
   return (
     <div className="py-8 lg:py-12">
       <div className="mx-auto max-w-7xl px-4 lg:px-8">
-        <Link
-          href="/raffles"
-          className="mb-6 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Raffles
-        </Link>
+        <Breadcrumb items={[
+          { label: 'Home', href: '/' },
+          { label: 'Raffles', href: '/raffles' },
+          { label: raffle.title }
+        ]} />
 
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Prize Image */}

@@ -30,13 +30,13 @@ export function RaffleCard({ raffle }: RaffleCardProps) {
   const isEnded = new Date(raffle.drawDate) < new Date()
 
   return (
-    <Card className="group overflow-hidden transition-all hover:shadow-lg">
+    <Card className="group overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-105 animate-fade-in">
       <div className="relative aspect-square overflow-hidden">
         <Image
           src={raffle.prizeImage || "/placeholder.svg?height=400&width=400&query=luxury prize item"}
           alt={raffle.prize}
           fill
-          className="object-cover transition-transform group-hover:scale-105"
+          className="object-cover transition-transform duration-500 group-hover:scale-110"
         />
         {raffle.featured && <Badge className="absolute left-3 top-3 bg-accent text-accent-foreground">Featured</Badge>}
         {isEnded && (
@@ -75,7 +75,7 @@ export function RaffleCard({ raffle }: RaffleCardProps) {
             <span className="font-bold text-primary">{formatCurrency(raffle.ticketPrice)}</span>
             <span className="text-sm text-muted-foreground">/ ticket</span>
           </div>
-          <Button asChild size="sm" disabled={isEnded}>
+          <Button asChild size="sm" disabled={isEnded} className="transition-all active:scale-95">
             <Link href={`/raffles/${raffle._id}`}>{isEnded ? "View Results" : "Enter Now"}</Link>
           </Button>
         </div>

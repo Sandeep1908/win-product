@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import { Toaster } from "@/components/ui/toaster"
 import { UserProvider } from "@/contexts/user-context"
+import { MobileNav } from "@/components/layout/mobile-nav"
 
 const _inter = Inter({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
@@ -35,6 +36,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <UserProvider>
           {children}
+          <MobileNav />
           <Toaster />
         </UserProvider>
         <Analytics />

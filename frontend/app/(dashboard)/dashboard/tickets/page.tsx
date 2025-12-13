@@ -174,8 +174,8 @@ export default function TicketsPage() {
       </div>
 
       {/* Search and Filter */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-4">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
             placeholder="Search tickets or raffles..."
@@ -184,11 +184,12 @@ export default function TicketsPage() {
             className="pl-10"
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 overflow-x-auto pb-2">
           <Button
             variant={filterStatus === "all" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilterStatus("all")}
+            className="whitespace-nowrap"
           >
             All
           </Button>
@@ -196,6 +197,7 @@ export default function TicketsPage() {
             variant={filterStatus === "active" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilterStatus("active")}
+            className="whitespace-nowrap"
           >
             Active
           </Button>
@@ -203,6 +205,7 @@ export default function TicketsPage() {
             variant={filterStatus === "won" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilterStatus("won")}
+            className="whitespace-nowrap"
           >
             Won
           </Button>
@@ -210,6 +213,7 @@ export default function TicketsPage() {
             variant={filterStatus === "lost" ? "default" : "outline"}
             size="sm"
             onClick={() => setFilterStatus("lost")}
+            className="whitespace-nowrap"
           >
             Lost
           </Button>
@@ -243,29 +247,33 @@ export default function TicketsPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredTickets.map((group) => (
-                <div
-                  key={group.raffle._id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
+              {filteredTickets.map((group) => {
+                const isCompleted = group.raffleStatus === "completed"
+                const statusText = group.ticketStatus === "won" ? "Won" : group.ticketStatus === "lost" ? "Lost" : "Completed"
+                return (
+                  <div
+                    key={group.raffle._id}
+                    className="flex flex-col gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex flex-col gap-2">
                       <h3 className="font-medium">{group.raffle.title}</h3>
-                      {group.raffleStatus === 'completed' ? (
-                        <Badge className={getStatusColor(group.ticketStatus)}>
-                          {group.ticketStatus === 'won' ? 'Won' : group.ticketStatus === 'lost' ? 'Lost' : 'Completed'}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isCompleted ? (
+                          <Badge className={getStatusColor(group.ticketStatus)}>
+                            {statusText}
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-blue-100 text-blue-800">
+                            Active
+                          </Badge>
+                        )}
+                        {getEntryMethodBadge(group.entryMethod)}
+                        <Badge variant="outline">
+                          {group.count} {group.count === 1 ? "Ticket" : "Tickets"}
                         </Badge>
-                      ) : (
-                        <Badge className="bg-blue-100 text-blue-800">
-                          Active
-                        </Badge>
-                      )}
-                      {getEntryMethodBadge(group.entryMethod)}
-                      <Badge variant="outline">
-                        {group.count} {group.count === 1 ? 'Ticket' : 'Tickets'}
-                      </Badge>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                       <span>Prize: {group.raffle.prize}</span>
                       <span>Draw: {formatDate(group.raffle.drawDate)}</span>
                       <span>Purchased: {formatDate(group.purchasedAt)}</span>
@@ -275,16 +283,14 @@ export default function TicketsPage() {
                         </span>
                       )}
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="outline" size="sm" asChild className="w-full">
                       <Link href={`/raffles/${group.raffle._id}`}>
                         View Raffle
                       </Link>
                     </Button>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </CardContent>

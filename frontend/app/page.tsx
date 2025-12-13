@@ -56,7 +56,7 @@ export default async function HomePage() {
         {/* Hero Section */}
         <section className="relative overflow-hidden bg-gradient-to-b from-primary/5 to-background py-20 lg:py-32">
           <div className="mx-auto max-w-7xl px-4 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
+            <div className="mx-auto max-w-3xl text-center animate-slide-up">
               <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
                 Win Amazing Prizes with <span className="text-primary">WinSphere</span>
               </h1>
@@ -93,8 +93,10 @@ export default async function HomePage() {
             </div>
 
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredRaffles.map((raffle) => (
-                <RaffleCard key={raffle._id} raffle={raffle} />
+              {featuredRaffles.map((raffle, i) => (
+                <div key={raffle._id} style={{ animationDelay: `${i * 0.1}s` }} className="animate-slide-up">
+                  <RaffleCard raffle={raffle} />
+                </div>
               ))}
             </div>
           </div>
