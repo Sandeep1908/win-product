@@ -4,14 +4,17 @@ import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Ticket, Trophy, TrendingUp, ArrowRight, Crown, Zap } from "lucide-react"
+import { Ticket, Trophy, TrendingUp, ArrowRight, Crown, Zap, Shield, Gift } from "lucide-react"
 import { useState, useEffect } from "react"
+import { useToast } from "@/hooks/use-toast"
+import { WinnerNotification } from "@/components/notifications/winner-notification"
 
 interface DashboardStats {
   totalTickets: number
   activeRaffles: number
   totalWinnings: number
   isPremium: boolean
+  kycStatus?: string
   recentTickets: Array<{
     _id: string
     raffleName: string
@@ -32,16 +35,25 @@ export default function DashboardPage() {
   })
   const [loading, setLoading] = useState(true)
   const [userName, setUserName] = useState('User')
+  const [claimingReward, setClaimingReward] = useState(false)
+  const [rewardClaimed, setRewardClaimed] = useState(false)
+  const [showWinner, setShowWinner] = useState(false)
+  const [winnerData, setWinnerData] = useState({ name: "", prize: "", raffleName: "" })
+  const { toast } = useToast()
 
   useEffect(() => {
     fetchDashboardData()
+    checkRecentWinner()
+    const interval = setInterval(checkRecentWinner, 30000)
+    return () => clearInterval(interval)
   }, [])
 
   const fetchDashboardData = async () => {
     try {
-      const [statsRes, userRes] = await Promise.all([
+      const [statsRes, userRes, gamificationRes] = await Promise.all([
         fetch('/api/dashboard/stats'),
-        fetch('/api/auth/me')
+        fetch('/api/auth/me'),
+        fetch('/api/gamification/profile')
       ])
       
       if (statsRes.ok) {
@@ -53,10 +65,80 @@ export default function DashboardPage() {
         const userData = await userRes.json()
         setUserName(userData.user?.name?.split(' ')[0] || 'User')
       }
+
+      if (gamificationRes.ok) {
+        const gamData = await gamificationRes.json()
+        // Check if claimed today
+        const lastLogin = new Date(gamData.lastLoginDate || 0)
+        const today = new Date()
+        const daysDiff = Math.floor((today.getTime() - lastLogin.getTime()) / (1000 * 60 * 60 * 24))
+        setRewardClaimed(daysDiff === 0)
+      }
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const claimDailyReward = async () => {
+    setClaimingReward(true)
+    try {
+      const res = await fetch('/api/gamification/daily-reward', { method: 'POST' })
+      const data = await res.json()
+      
+      if (res.ok) {
+        toast({
+          title: "Reward Claimed!",
+          description: `You earned ${data.xpAwarded} XP! Streak: ${data.streakDays} days`
+        })
+        setRewardClaimed(true)
+        fetchDashboardData()
+      } else {
+        throw new Error(data.error || 'Failed to claim reward')
+      }
+    } catch (error) {
+      toast({
+        title: "Already Claimed",
+        description: error instanceof Error ? error.message : "Come back tomorrow!",
+        variant: "destructive"
+      })
+    } finally {
+      setClaimingReward(false)
+    }
+  }
+
+  const checkRecentWinner = async () => {
+    try {
+      const res = await fetch('/api/notifications/recent-winner')
+      if (res.ok) {
+        const data = await res.json()
+        if (data.winner) {
+          const wonAt = new Date(data.winner.wonAt)
+          const now = new Date()
+          const diffMinutes = (now.getTime() - wonAt.getTime()) / 60000
+          
+          if (diffMinutes < 5) {
+            const winnerId = `${data.winner.name}-${wonAt.getTime()}`
+            const shownWinners = JSON.parse(localStorage.getItem('shownWinners') || '[]')
+            
+            if (!shownWinners.includes(winnerId)) {
+              setWinnerData({
+                name: data.winner.name,
+                prize: data.winner.prize,
+                raffleName: data.winner.raffleName
+              })
+              setShowWinner(true)
+              setTimeout(() => setShowWinner(false), 5000)
+              
+              shownWinners.push(winnerId)
+              localStorage.setItem('shownWinners', JSON.stringify(shownWinners))
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Failed to check winner:', error)
     }
   }
 
@@ -75,26 +157,70 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <>
+      <WinnerNotification
+        show={showWinner}
+        winnerName={winnerData.name}
+        prize={winnerData.prize}
+        raffleName={winnerData.raffleName}
+      />
+      <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
         <p className="mt-1 text-muted-foreground">Here's an overview of your contest activity</p>
       </div>
 
-      {!stats.isPremium && (
-        <Card className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground border-0">
-          <CardContent className="flex flex-col md:flex-row items-center justify-between gap-4 p-6">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="bg-gradient-to-r from-green-500 to-emerald-600 text-white border-0">
+          <CardContent className="flex items-center justify-between p-6">
             <div className="flex items-center gap-4">
-              <Crown className="w-12 h-12" />
+              <Gift className="w-10 h-10" />
               <div>
-                <h3 className="text-xl font-bold">Upgrade to Premium</h3>
-                <p className="text-primary-foreground/80">
-                  Get extra entries, skip quizzes, and access exclusive contests
-                </p>
+                <h3 className="text-lg font-bold">Daily Reward</h3>
+                <p className="text-white/80 text-sm">Claim your daily XP bonus</p>
               </div>
             </div>
-            <Button variant="secondary" size="lg" asChild>
-              <Link href="/premium">View Plans</Link>
+            <Button 
+              variant="secondary" 
+              onClick={claimDailyReward} 
+              disabled={claimingReward || rewardClaimed}
+            >
+              {claimingReward ? 'Claiming...' : rewardClaimed ? '✓ Claimed' : 'Claim'}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {!stats.isPremium && (
+          <Card className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground border-0">
+            <CardContent className="flex items-center justify-between p-6">
+              <div className="flex items-center gap-4">
+                <Crown className="w-10 h-10" />
+                <div>
+                  <h3 className="text-lg font-bold">Upgrade to Premium</h3>
+                  <p className="text-primary-foreground/80 text-sm">Get exclusive benefits</p>
+                </div>
+              </div>
+              <Button variant="secondary" asChild>
+                <Link href="/premium">View</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* KYC Status Alert */}
+      {(!stats.kycStatus || stats.kycStatus === 'not_submitted') && (
+        <Card className="border-orange-200 bg-orange-50">
+          <CardContent className="flex items-center justify-between p-6">
+            <div className="flex items-center gap-4">
+              <Shield className="h-8 w-8 text-orange-600" />
+              <div>
+                <h3 className="font-semibold text-orange-900">Complete KYC Verification</h3>
+                <p className="text-sm text-orange-700">Required for high-value raffles (&gt;₹10,000)</p>
+              </div>
+            </div>
+            <Button variant="outline" asChild>
+              <Link href="/dashboard/kyc">Complete KYC</Link>
             </Button>
           </CardContent>
         </Card>
@@ -132,6 +258,23 @@ export default function DashboardPage() {
             <div>
               <p className="text-2xl font-bold">{stats.totalWinnings}</p>
               <p className="text-sm text-muted-foreground">Prizes Won</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-4 p-6">
+            <div className={`flex h-12 w-12 items-center justify-center rounded-full ${
+              stats.kycStatus === 'verified' ? 'bg-green-100' : 'bg-orange-100'
+            }`}>
+              <Shield className={`h-6 w-6 ${
+                stats.kycStatus === 'verified' ? 'text-green-600' : 'text-orange-600'
+              }`} />
+            </div>
+            <div>
+              <p className="text-sm font-medium">
+                {stats.kycStatus === 'verified' ? 'Verified' : 'Pending'}
+              </p>
+              <p className="text-sm text-muted-foreground">KYC Status</p>
             </div>
           </CardContent>
         </Card>
@@ -200,5 +343,6 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
     </div>
+    </>
   )
 }

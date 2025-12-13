@@ -5,6 +5,7 @@ export interface UserPayload {
   email: string
   name: string
   role: "user" | "admin"
+  kycStatus?: string
 }
 
 // Server-side session check using cookie parsing

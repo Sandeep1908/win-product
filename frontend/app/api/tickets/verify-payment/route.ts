@@ -86,6 +86,27 @@ export async function POST(request: Request) {
     await raffle.save()
     console.log(`Raffle updated successfully. New soldTickets: ${raffle.soldTickets}`)
 
+    // Process referral commission
+    try {
+      const user = await User.findById(session.id)
+      if (user && user.referredBy) {
+        const { Affiliate } = await import('@/models/affiliate')
+        const affiliate = await Affiliate.findOne({ userId: user.referredBy })
+        
+        if (affiliate && affiliate.isActive) {
+          const commissionAmount = transaction.amount * affiliate.commissionRate
+          
+          affiliate.totalEarnings += commissionAmount
+          affiliate.pendingEarnings += commissionAmount
+          await affiliate.save()
+          
+          console.log(`Commission of ₹${commissionAmount} credited to affiliate ${user.referredBy}`)
+        }
+      }
+    } catch (commissionError) {
+      console.error('Failed to process referral commission:', commissionError)
+    }
+
     // Send purchase confirmation email
     try {
       const user = await User.findById(session.id)

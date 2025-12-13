@@ -3,7 +3,7 @@ import { connectDB } from "@/lib/db"
 import { User } from "@/models/user"
 import { Affiliate } from "@/models/affiliate"
 import { Lead } from "@/models/lead"
-import { sendVerificationEmail } from "@/lib/email"
+import { sendVerificationEmail } from "@/lib/email-verification"
 import crypto from "crypto"
 
 export async function POST(request: Request) {

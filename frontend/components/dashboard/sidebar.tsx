@@ -3,8 +3,9 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { Trophy, LayoutDashboard, Ticket, Gift, User, LogOut, Home, Share2, Award } from "lucide-react"
+import { Trophy, LayoutDashboard, Ticket, Gift, User, LogOut, Home, Share2, Award, Shield, Brain } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 
 interface DashboardSidebarProps {
   user: {
@@ -15,10 +16,13 @@ interface DashboardSidebarProps {
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Free Quizzes", href: "/quizzes", icon: Brain },
   { name: "My Tickets", href: "/dashboard/tickets", icon: Ticket },
-  { name: "My Winnings", href: "/dashboard/winnings", icon: Gift },
+  { name: "My Winnings", href: "/dashboard/winnings", icon: Trophy },
   { name: "Achievements", href: "/dashboard/achievements", icon: Award },
-  { name: "Social", href: "/dashboard/social", icon: Share2 },
+  { name: "Referrals", href: "/dashboard/referrals", icon: Share2 },
+  { name: "Social", href: "/social", icon: Gift },
+  { name: "KYC", href: "/dashboard/kyc", icon: Shield },
   { name: "Profile", href: "/dashboard/profile", icon: User },
 ]
 
@@ -29,11 +33,14 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
     <aside className="fixed left-0 top-0 z-40 hidden h-screen w-64 border-r border-border bg-card lg:block">
       <div className="flex h-full flex-col">
         {/* Logo */}
-        <div className="flex h-16 items-center gap-2 border-b border-border px-6">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary">
-            <Trophy className="h-5 w-5 text-primary-foreground" />
+        <div className="flex h-16 items-center justify-between border-b border-border px-6">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary">
+              <Trophy className="h-5 w-5 text-primary-foreground" />
+            </div>
+            <span className="text-lg font-bold">WinSphere</span>
           </div>
-          <span className="text-lg font-bold">WinSphere</span>
+          <NotificationBell />
         </div>
 
         {/* Navigation */}

@@ -1,13 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Zap, Trophy, Gift, User, LogIn } from "lucide-react"
+import { Zap, Trophy, Gift, User, LogIn, Shield } from "lucide-react"
 import { QuizModal } from "./quiz-modal"
 import { useUser } from "@/contexts/user-context"
+import { SecurityAlert } from "@/components/security/security-alert"
+import { useSecurePayment } from "@/hooks/use-secure-payment"
 import Link from "next/link"
 
 interface BuyTicketModalProps {
@@ -16,6 +18,7 @@ interface BuyTicketModalProps {
   raffle: {
     _id: string
     title: string
+    ticketPrice: number
     totalTickets: number
     soldTickets: number
     requiresQuiz: boolean
@@ -24,8 +27,21 @@ interface BuyTicketModalProps {
 
 export function BuyTicketModal({ open, onOpenChange, raffle }: BuyTicketModalProps) {
   const [quizOpen, setQuizOpen] = useState(false)
+  const [kycStatus, setKycStatus] = useState<string>('not_submitted')
+  const [showKycAlert, setShowKycAlert] = useState(false)
   const { user } = useUser()
   const router = useRouter()
+  const { checkKYCStatus } = useSecurePayment()
+
+  useEffect(() => {
+    if (user && raffle.ticketPrice > 10000) {
+      checkKYCStatus().then(isVerified => {
+        if (!isVerified) {
+          setShowKycAlert(true)
+        }
+      })
+    }
+  }, [user, raffle.ticketPrice])
 
   const handleFreeEntry = () => {
     if (!user) {
@@ -63,12 +79,27 @@ export function BuyTicketModal({ open, onOpenChange, raffle }: BuyTicketModalPro
           </DialogHeader>
 
           <div className="space-y-4 py-4">
+            {/* Security Alerts */}
+            {showKycAlert && raffle.ticketPrice > 10000 && (
+              <SecurityAlert 
+                type="kyc-required" 
+                message={`KYC verification required for raffles above ₹10,000. Current prize value: ₹${raffle.ticketPrice.toLocaleString()}`}
+              />
+            )}
+
             {/* User Status */}
             {user ? (
               <Alert>
                 <User className="h-4 w-4" />
                 <AlertDescription>
                   Welcome back, <strong>{user.name}</strong>! Choose your entry method below.
+                  {showKycAlert && (
+                    <div className="mt-2">
+                      <Link href="/dashboard/kyc" className="text-primary hover:underline font-medium">
+                        Complete KYC Verification →
+                      </Link>
+                    </div>
+                  )}
                 </AlertDescription>
               </Alert>
             ) : (
@@ -120,8 +151,18 @@ export function BuyTicketModal({ open, onOpenChange, raffle }: BuyTicketModalPro
                 className="w-full" 
                 size="lg" 
                 onClick={handlePurchase}
+                disabled={showKycAlert && raffle.ticketPrice > 10000}
               >
-                {user ? 'Buy Tickets Directly' : 'Login to Buy Tickets'}
+                {showKycAlert && raffle.ticketPrice > 10000 ? (
+                  <>
+                    <Shield className="mr-2 h-4 w-4" />
+                    KYC Required
+                  </>
+                ) : user ? (
+                  `Buy Tickets - ₹${raffle.ticketPrice}`
+                ) : (
+                  'Login to Buy Tickets'
+                )}
               </Button>
 
               <p className="text-xs text-center text-muted-foreground">

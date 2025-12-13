@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { Trophy, Menu, LayoutDashboard, Ticket, Gift, User, Users, LogOut, Home } from "lucide-react"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 
 interface DashboardHeaderProps {
   user: {
@@ -104,6 +105,10 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
         </div>
         <span className="font-bold">WinSphere</span>
       </Link>
+      
+      <div className="ml-auto">
+        <NotificationBell />
+      </div>
     </header>
   )
 }

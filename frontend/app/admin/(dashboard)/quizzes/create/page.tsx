@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
-import { ArrowLeft, Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, ArrowLeft } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
 
 interface Question {
@@ -18,68 +18,31 @@ interface Question {
   correctAnswer: number
   explanation: string
   difficulty: string
-  category: string
 }
 
 export default function CreateQuizPage() {
   const router = useRouter()
+  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     title: "",
     category: "general",
     difficulty: "medium",
     passingScore: 70,
-    timeLimit: 300,
-    attemptsAllowed: 3,
-    isActive: true
+    timeLimit: 60,
+    attemptsAllowed: 3
   })
   const [questions, setQuestions] = useState<Question[]>([
-    {
-      question: "",
-      options: ["", "", "", ""],
-      correctAnswer: 0,
-      explanation: "",
-      difficulty: "medium",
-      category: "general"
-    }
+    { question: "", options: ["", "", "", ""], correctAnswer: 0, explanation: "", difficulty: "medium" }
   ])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-
-    try {
-      const response = await fetch("/api/admin/quizzes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          questions: questions.filter(q => q.question.trim())
-        })
-      })
-
-      if (response.ok) {
-        router.push("/admin/quizzes")
-      } else {
-        const errorData = await response.json()
-        alert(`Failed to create quiz: ${errorData.error}`)
-      }
-    } catch (error) {
-      console.error("Create quiz error:", error)
-      alert("Failed to create quiz")
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const addQuestion = () => {
-    setQuestions([...questions, {
-      question: "",
-      options: ["", "", "", ""],
-      correctAnswer: 0,
-      explanation: "",
-      difficulty: formData.difficulty,
-      category: formData.category
+    setQuestions([...questions, { 
+      question: "", 
+      options: ["", "", "", ""], 
+      correctAnswer: 0, 
+      explanation: "", 
+      difficulty: "medium" 
     }])
   }
 
@@ -89,53 +52,78 @@ export default function CreateQuizPage() {
 
   const updateQuestion = (index: number, field: string, value: any) => {
     const updated = [...questions]
-    if (field === 'options') {
-      updated[index].options = value
-    } else {
-      updated[index] = { ...updated[index], [field]: value }
-    }
+    updated[index] = { ...updated[index], [field]: value }
     setQuestions(updated)
   }
 
-  const updateOption = (questionIndex: number, optionIndex: number, value: string) => {
+  const updateOption = (qIndex: number, oIndex: number, value: string) => {
     const updated = [...questions]
-    updated[questionIndex].options[optionIndex] = value
+    updated[qIndex].options[oIndex] = value
     setQuestions(updated)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+
+    try {
+      const res = await fetch("/api/admin/quiz/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formData, questions })
+      })
+
+      if (res.ok) {
+        toast({ title: "Quiz created successfully!" })
+        router.push("/admin/quizzes")
+      } else {
+        const data = await res.json()
+        throw new Error(data.error)
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create quiz",
+        variant: "destructive"
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" asChild>
-          <Link href="/admin/quizzes">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
+        <Link href="/admin/quizzes">
+          <Button variant="ghost" size="icon">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+        </Link>
         <div>
           <h1 className="text-3xl font-bold">Create Quiz</h1>
-          <p className="text-muted-foreground">Create a new quiz template</p>
+          <p className="text-muted-foreground">Build a new quiz for free ticket entry</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form onSubmit={handleSubmit} className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Quiz Details</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
+                <Label>Title</Label>
                 <Input
-                  id="title"
                   value={formData.title}
                   onChange={(e) => setFormData({...formData, title: e.target.value})}
+                  placeholder="General Knowledge Quiz"
                   required
                 />
               </div>
               <div className="space-y-2">
                 <Label>Category</Label>
-                <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
+                <Select value={formData.category} onValueChange={(v) => setFormData({...formData, category: v})}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -155,7 +143,7 @@ export default function CreateQuizPage() {
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Difficulty</Label>
-                <Select value={formData.difficulty} onValueChange={(value) => setFormData({...formData, difficulty: value})}>
+                <Select value={formData.difficulty} onValueChange={(v) => setFormData({...formData, difficulty: v})}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -167,118 +155,99 @@ export default function CreateQuizPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="passingScore">Passing Score (%)</Label>
+                <Label>Passing Score (%)</Label>
                 <Input
-                  id="passingScore"
                   type="number"
-                  min="0"
-                  max="100"
                   value={formData.passingScore}
                   onChange={(e) => setFormData({...formData, passingScore: parseInt(e.target.value)})}
+                  min="0"
+                  max="100"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="timeLimit">Time Limit (seconds)</Label>
+                <Label>Time Limit (seconds)</Label>
                 <Input
-                  id="timeLimit"
                   type="number"
-                  min="30"
                   value={formData.timeLimit}
                   onChange={(e) => setFormData({...formData, timeLimit: parseInt(e.target.value)})}
+                  min="30"
                 />
               </div>
             </div>
-
-            <div className="flex items-center space-x-2">
-              <Switch
-                checked={formData.isActive}
-                onCheckedChange={(checked) => setFormData({...formData, isActive: checked})}
-              />
-              <Label>Active</Label>
-            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Questions ({questions.length})</CardTitle>
-              <Button type="button" onClick={addQuestion} size="sm">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Question
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {questions.map((question, qIndex) => (
-              <div key={qIndex} className="border rounded-lg p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-semibold">Question {qIndex + 1}</h4>
-                  {questions.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => removeQuestion(qIndex)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Question</Label>
-                  <Textarea
-                    value={question.question}
-                    onChange={(e) => updateQuestion(qIndex, 'question', e.target.value)}
-                    placeholder="Enter your question..."
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Options</Label>
-                  {question.options.map((option, oIndex) => (
-                    <div key={oIndex} className="flex items-center gap-2">
-                      <Input
-                        value={option}
-                        onChange={(e) => updateOption(qIndex, oIndex, e.target.value)}
-                        placeholder={`Option ${oIndex + 1}`}
-                        required
-                      />
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="radio"
-                          name={`correct-${qIndex}`}
-                          checked={question.correctAnswer === oIndex}
-                          onChange={() => updateQuestion(qIndex, 'correctAnswer', oIndex)}
-                        />
-                        <Label className="text-sm">Correct</Label>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Explanation (Optional)</Label>
-                  <Textarea
-                    value={question.explanation}
-                    onChange={(e) => updateQuestion(qIndex, 'explanation', e.target.value)}
-                    placeholder="Explain why this answer is correct..."
-                    rows={2}
-                  />
-                </div>
+        {questions.map((q, qIndex) => (
+          <Card key={qIndex}>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Question {qIndex + 1}</CardTitle>
+              {questions.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeQuestion(qIndex)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Question</Label>
+                <Textarea
+                  value={q.question}
+                  onChange={(e) => updateQuestion(qIndex, "question", e.target.value)}
+                  placeholder="Enter your question"
+                  required
+                />
               </div>
-            ))}
-          </CardContent>
-        </Card>
+
+              <div className="space-y-2">
+                <Label>Options</Label>
+                {q.options.map((opt, oIndex) => (
+                  <div key={oIndex} className="flex items-center gap-2">
+                    <Input
+                      value={opt}
+                      onChange={(e) => updateOption(qIndex, oIndex, e.target.value)}
+                      placeholder={`Option ${oIndex + 1}`}
+                      required
+                    />
+                    <input
+                      type="radio"
+                      name={`correct-${qIndex}`}
+                      checked={q.correctAnswer === oIndex}
+                      onChange={() => updateQuestion(qIndex, "correctAnswer", oIndex)}
+                      className="h-4 w-4"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <Label>Explanation (Optional)</Label>
+                <Textarea
+                  value={q.explanation}
+                  onChange={(e) => updateQuestion(qIndex, "explanation", e.target.value)}
+                  placeholder="Explain the correct answer"
+                  rows={2}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+
+        <Button type="button" variant="outline" onClick={addQuestion} className="w-full">
+          <Plus className="mr-2 h-4 w-4" />
+          Add Question
+        </Button>
 
         <div className="flex gap-4">
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" disabled={loading} className="flex-1">
             {loading ? "Creating..." : "Create Quiz"}
           </Button>
-          <Button type="button" variant="outline" asChild>
-            <Link href="/admin/quizzes">Cancel</Link>
+          <Button type="button" variant="outline" onClick={() => router.back()}>
+            Cancel
           </Button>
         </div>
       </form>

@@ -38,17 +38,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Only ${availableTickets} tickets available` }, { status: 400 })
     }
 
-    const amount = raffle.ticketPrice * quantity * 100 // Convert to paise
+    // Calculate GST (18% on ticket price)
+    const baseAmount = raffle.ticketPrice * quantity
+    const gstAmount = Math.round(baseAmount * 0.18 * 100) / 100 // 18% GST
+    const totalAmount = baseAmount + gstAmount
+    const amountInPaise = Math.round(totalAmount * 100) // Convert to paise
 
     // Create Razorpay order
     const order = await razorpay.orders.create({
-      amount,
+      amount: amountInPaise,
       currency: "INR",
       receipt: `receipt_${Date.now()}`,
       notes: {
         raffleId: raffleId,
         userId: session.id,
         quantity: quantity.toString(),
+        baseAmount: baseAmount.toString(),
+        gstAmount: gstAmount.toString(),
       },
     })
 
@@ -56,7 +62,8 @@ export async function POST(request: Request) {
     const transaction = await Transaction.create({
       userId: session.id,
       raffleId,
-      amount: amount / 100,
+      amount: totalAmount,
+      gstAmount: gstAmount,
       ticketCount: quantity,
       status: "pending",
       razorpayOrderId: order.id,
@@ -64,7 +71,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       orderId: order.id,
-      amount,
+      amount: amountInPaise,
+      baseAmount,
+      gstAmount,
+      totalAmount,
       currency: "INR",
       transactionId: transaction._id,
     })

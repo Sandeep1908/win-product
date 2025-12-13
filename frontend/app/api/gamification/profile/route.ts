@@ -32,6 +32,7 @@ export async function GET() {
       xp: userLevel.xp,
       xpToNext: userLevel.xpToNext,
       streakDays: userLevel.streakDays,
+      lastLoginDate: userLevel.lastLoginDate,
       totalTicketsPurchased: userLevel.totalTicketsPurchased,
       totalQuizzesPassed: userLevel.totalQuizzesPassed,
       totalWins: userLevel.totalWins,

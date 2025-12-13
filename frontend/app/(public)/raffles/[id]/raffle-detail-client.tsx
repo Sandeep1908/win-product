@@ -38,6 +38,9 @@ export function RaffleDetailClient({ raffle, user }: RaffleDetailClientProps) {
   const [buyModalOpen, setBuyModalOpen] = useState(false)
   const progress = calculateProgress(raffle.soldTickets, raffle.totalTickets)
   const isEnded = new Date(raffle.drawDate) < new Date()
+  const isCompleted = raffle.status === 'completed'
+  const isCancelled = raffle.status === 'cancelled'
+  const isActive = raffle.status === 'active' && !isEnded
   const ticketsRemaining = raffle.totalTickets - raffle.soldTickets
 
   console.log('--------rafflee',raffle)
@@ -62,9 +65,20 @@ export function RaffleDetailClient({ raffle, user }: RaffleDetailClientProps) {
               className="object-cover"
               priority
             />
-            {raffle.featured && (
-              <Badge className="absolute left-4 top-4 bg-accent text-accent-foreground">Featured</Badge>
-            )}
+            <div className="absolute left-4 top-4 flex gap-2">
+              {raffle.featured && (
+                <Badge className="bg-accent text-accent-foreground">Featured</Badge>
+              )}
+              {isCompleted && (
+                <Badge className="bg-green-600 text-white">Draw Completed</Badge>
+              )}
+              {isCancelled && (
+                <Badge className="bg-red-600 text-white">Cancelled</Badge>
+              )}
+              {!isActive && !isCompleted && !isCancelled && isEnded && (
+                <Badge className="bg-orange-600 text-white">Expired</Badge>
+              )}
+            </div>
           </div>
 
           {/* Raffle Details */}
@@ -118,35 +132,63 @@ export function RaffleDetailClient({ raffle, user }: RaffleDetailClientProps) {
                   Draw Date: {formatDate(raffle.drawDate)}
                 </div>
                 <div className="mt-4">
-                  <p className="mb-2 text-sm font-medium">Time Remaining</p>
-                  <CountdownTimer endDate={raffle.drawDate} showLabels />
+                  {isCompleted ? (
+                    <div className="text-center py-2">
+                      <p className="text-sm font-medium text-green-600">✓ Draw Completed</p>
+                    </div>
+                  ) : isCancelled ? (
+                    <div className="text-center py-2">
+                      <p className="text-sm font-medium text-red-600">✗ Raffle Cancelled</p>
+                    </div>
+                  ) : isEnded ? (
+                    <div className="text-center py-2">
+                      <p className="text-sm font-medium text-orange-600">⏱ Draw Date Passed</p>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="mb-2 text-sm font-medium">Time Remaining</p>
+                      <CountdownTimer drawDate={raffle.drawDate} />
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>
 
             {/* Buy Button */}
             <div className="mt-8">
-              {isEnded ? (
-                <Button size="lg" className="w-full" disabled>
-                  Draw Completed
-                </Button>
+              {isCompleted ? (
+                <div className="rounded-lg bg-green-50 border border-green-200 p-4 text-center">
+                  <p className="font-semibold text-green-900">🎉 Draw Completed</p>
+                  <p className="text-sm text-green-700 mt-1">Winner has been selected</p>
+                </div>
+              ) : isCancelled ? (
+                <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-center">
+                  <p className="font-semibold text-red-900">Raffle Cancelled</p>
+                  <p className="text-sm text-red-700 mt-1">This raffle has been cancelled</p>
+                </div>
+              ) : isEnded ? (
+                <div className="rounded-lg bg-orange-50 border border-orange-200 p-4 text-center">
+                  <p className="font-semibold text-orange-900">Raffle Expired</p>
+                  <p className="text-sm text-orange-700 mt-1">This raffle is no longer available</p>
+                </div>
               ) : (
-                <Button size="lg" className="w-full" onClick={() => setBuyModalOpen(true)}>
-                  Buy Tickets - {formatCurrency(raffle.ticketPrice)} each
-                </Button>
-              )}
-
-              {!user && !isEnded && (
-                <p className="mt-2 text-center text-sm text-muted-foreground">
-                  <Link href="/login" className="text-primary hover:underline">
-                    Login
-                  </Link>{" "}
-                  or{" "}
-                  <Link href="/register" className="text-primary hover:underline">
-                    Register
-                  </Link>{" "}
-                  to purchase tickets
-                </p>
+                <>
+                  <Button size="lg" className="w-full" onClick={() => setBuyModalOpen(true)}>
+                    Buy Tickets - {formatCurrency(raffle.ticketPrice)} each
+                  </Button>
+                  {!user && (
+                    <p className="mt-2 text-center text-sm text-muted-foreground">
+                      <Link href="/login" className="text-primary hover:underline">
+                        Login
+                      </Link>{" "}
+                      or{" "}
+                      <Link href="/register" className="text-primary hover:underline">
+                        Register
+                      </Link>{" "}
+                      to purchase tickets
+                    </p>
+                  )}
+                </>
               )}
             </div>
 

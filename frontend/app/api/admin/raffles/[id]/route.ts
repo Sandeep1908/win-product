@@ -3,24 +3,25 @@ import { connectDB } from "@/lib/db"
 import { Raffle } from "@/models/raffle"
 import { Ticket } from "@/models/ticket"
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    console.log('GET raffle API called with ID:', params.id)
+    const { id } = await params
+    console.log('GET raffle API called with ID:', id)
     await connectDB()
     
     // Validate ObjectId format
-    if (!params.id.match(/^[0-9a-fA-F]{24}$/)) {
-      console.log('Invalid ObjectId format:', params.id)
+    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+      console.log('Invalid ObjectId format:', id)
       return NextResponse.json({ error: "Invalid raffle ID format" }, { status: 400 })
     }
     
-    const raffle = await Raffle.findById(params.id)
+    const raffle = await Raffle.findById(id).populate('winnerId', 'name email')
     console.log('Found raffle:', raffle ? 'Yes' : 'No')
     if (!raffle) {
       return NextResponse.json({ error: "Raffle not found" }, { status: 404 })
     }
 
-    const tickets = await Ticket.find({ raffleId: params.id }).populate('userId', 'name email')
+    const tickets = await Ticket.find({ raffleId: id }).populate('userId', 'name email')
     const soldTickets = tickets.filter(t => ['active', 'won'].includes(t.status)).length
     const revenue = soldTickets * raffle.ticketPrice
 
@@ -38,13 +39,14 @@ export async function GET(request: Request, { params }: { params: { id: string }
   }
 }
 
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
+export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params
     await connectDB()
     const data = await request.json()
     
     const raffle = await Raffle.findByIdAndUpdate(
-      params.id,
+      id,
       { ...data, drawDate: new Date(data.drawDate) },
       { new: true }
     )
@@ -60,12 +62,13 @@ export async function PUT(request: Request, { params }: { params: { id: string }
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params
     await connectDB()
     
-    await Raffle.findByIdAndDelete(params.id)
-    await Ticket.deleteMany({ raffleId: params.id })
+    await Raffle.findByIdAndDelete(id)
+    await Ticket.deleteMany({ raffleId: id })
 
     return NextResponse.json({ success: true })
   } catch (error) {

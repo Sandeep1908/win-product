@@ -1,0 +1,105 @@
+import { NextResponse } from 'next/server'
+import { connectDB } from '@/lib/db'
+import { Quiz } from '@/models/quiz'
+import { QuizAttempt } from '@/models/quiz-attempt'
+import { Ticket } from '@/models/ticket'
+import { Raffle } from '@/models/raffle'
+import { getSession } from '@/lib/auth'
+import { addXP, checkAchievement } from '@/lib/gamification'
+
+export async function POST(request: Request) {
+  try {
+    const session = await getSession()
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    await connectDB()
+
+    const { quizId, raffleId, answers, timeSpent } = await request.json()
+
+    // Get quiz
+    const quiz = await Quiz.findById(quizId)
+    if (!quiz) {
+      return NextResponse.json({ error: 'Quiz not found' }, { status: 404 })
+    }
+
+    // Check attempts
+    const attemptCount = await QuizAttempt.countDocuments({
+      userId: session.id,
+      quizId
+    })
+
+    if (attemptCount >= quiz.attemptsAllowed) {
+      return NextResponse.json({ error: 'No attempts remaining' }, { status: 400 })
+    }
+
+    // Calculate score
+    let correctAnswers = 0
+    answers.forEach((answer: any) => {
+      const question = quiz.questions[answer.questionIndex]
+      if (question && question.correctAnswer === answer.selectedAnswer) {
+        correctAnswers++
+      }
+    })
+
+    const score = Math.round((correctAnswers / quiz.questions.length) * 100)
+    const passed = score >= quiz.passingScore
+
+    // Save attempt
+    const attempt = await QuizAttempt.create({
+      userId: session.id,
+      quizId,
+      raffleId,
+      answers,
+      score,
+      passed,
+      timeSpent
+    })
+
+    // If passed, generate free ticket
+    let ticket = null
+    if (passed && raffleId) {
+      const raffle = await Raffle.findById(raffleId)
+      if (raffle && raffle.status === 'active') {
+        // Generate ticket number
+        const ticketNumber = `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
+
+        ticket = await Ticket.create({
+          userId: session.id,
+          raffleId,
+          ticketNumber,
+          entryMethod: 'quiz',
+          quizAttemptId: attempt._id,
+          status: 'active'
+        })
+
+        // Update raffle sold tickets
+        raffle.soldTickets += 1
+        await raffle.save()
+
+        // Award XP
+        await addXP(session.id, 20, 'Passed quiz')
+
+        // Check achievement
+        await checkAchievement(session.id, 'QUIZ_MASTER')
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      passed,
+      score,
+      correctAnswers,
+      totalQuestions: quiz.questions.length,
+      ticket: ticket ? {
+        ticketNumber: ticket.ticketNumber,
+        raffleId: ticket.raffleId
+      } : null,
+      attemptsRemaining: quiz.attemptsAllowed - attemptCount - 1
+    })
+  } catch (error) {
+    console.error('Failed to submit quiz:', error)
+    return NextResponse.json({ error: 'Failed to submit quiz' }, { status: 500 })
+  }
+}

@@ -23,12 +23,22 @@ export default function RegisterPage() {
   const referralCode = searchParams.get("ref")
   const [showReferralBanner, setShowReferralBanner] = useState(!!referralCode)
 
+  const [phone, setPhone] = useState("")
+  const [dateOfBirth, setDateOfBirth] = useState("")
+  const [state, setState] = useState("")
+  const [acceptTerms, setAcceptTerms] = useState(false)
+
   const passwordRequirements = [
     { label: "At least 8 characters", valid: password.length >= 8 },
     { label: "Contains uppercase letter", valid: /[A-Z]/.test(password) },
     { label: "Contains lowercase letter", valid: /[a-z]/.test(password) },
     { label: "Contains number", valid: /[0-9]/.test(password) },
+    { label: "Contains special character", valid: /[@$!%*?&]/.test(password) },
   ]
+
+  const bannedStates = ['assam', 'odisha', 'telangana', 'andhra pradesh', 'tamil nadu']
+  const isValidAge = dateOfBirth ? new Date().getFullYear() - new Date(dateOfBirth).getFullYear() >= 18 : false
+  const isValidState = state ? !bannedStates.includes(state.toLowerCase()) : false
 
   const isPasswordValid = passwordRequirements.every((r) => r.valid)
 
@@ -54,6 +64,10 @@ export default function RegisterPage() {
           name: formData.get("name"),
           email: formData.get("email"),
           password: formData.get("password"),
+          phone,
+          dateOfBirth,
+          state,
+          acceptTerms,
           referralCode: referralCode || undefined,
         }),
       })
@@ -111,6 +125,45 @@ export default function RegisterPage() {
               <Input id="email" name="email" type="email" placeholder="you@example.com" required autoComplete="email" />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input 
+                id="phone" 
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="9876543210" 
+                pattern="[6-9][0-9]{9}"
+                title="Enter valid Indian mobile number"
+                required 
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="dateOfBirth">Date of Birth</Label>
+              <Input 
+                id="dateOfBirth" 
+                type="date"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().split('T')[0]}
+                required 
+              />
+              {dateOfBirth && !isValidAge && (
+                <p className="text-sm text-red-500">You must be 18 or older</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="state">State</Label>
+              <Input 
+                id="state" 
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+                placeholder="Karnataka" 
+                required 
+              />
+              {state && !isValidState && (
+                <p className="text-sm text-red-500">Lottery participation not allowed in your state</p>
+              )}
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input
@@ -146,9 +199,24 @@ export default function RegisterPage() {
                 </ul>
               )}
             </div>
+            <div className="space-y-2">
+              <div className="flex items-start space-x-2">
+                <input 
+                  type="checkbox" 
+                  id="acceptTerms"
+                  checked={acceptTerms}
+                  onChange={(e) => setAcceptTerms(e.target.checked)}
+                  className="mt-1"
+                  required
+                />
+                <Label htmlFor="acceptTerms" className="text-sm leading-5">
+                  I accept the <Link href="/api/legal?type=terms" className="text-primary hover:underline">Terms & Conditions</Link> and <Link href="/api/legal?type=privacy" className="text-primary hover:underline">Privacy Policy</Link>
+                </Label>
+              </div>
+            </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading || !isPasswordValid}>
+            <Button type="submit" className="w-full" disabled={loading || !isPasswordValid || !isValidAge || !isValidState || !acceptTerms}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

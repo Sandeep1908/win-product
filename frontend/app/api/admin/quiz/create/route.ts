@@ -1,41 +1,36 @@
 import { NextResponse } from "next/server"
 import { connectDB } from "@/lib/db"
 import { Quiz } from "@/models/quiz"
+import { getAdminSession } from "@/lib/admin-auth"
 
 export async function POST(request: Request) {
   try {
-    await connectDB()
-    const { raffleId } = await request.json()
-
-    // Check if quiz already exists
-    const existingQuiz = await Quiz.findOne({ raffleId })
-    if (existingQuiz) {
-      return NextResponse.json({ message: "Quiz already exists" })
+    const session = await getAdminSession()
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Create sample quiz
+    await connectDB()
+    const data = await request.json()
+
+    // Validate questions
+    if (!data.questions || data.questions.length < 3) {
+      return NextResponse.json({ error: 'At least 3 questions required' }, { status: 400 })
+    }
+
+    // Create quiz
     const quiz = await Quiz.create({
-      raffleId,
-      questions: [
-        {
-          question: "What is the capital of India?",
-          options: ["Mumbai", "New Delhi", "Kolkata", "Chennai"],
-          correctAnswer: 1
-        },
-        {
-          question: "Which planet is known as the Red Planet?",
-          options: ["Venus", "Mars", "Jupiter", "Saturn"],
-          correctAnswer: 1
-        },
-        {
-          question: "What is 2 + 2?",
-          options: ["3", "4", "5", "6"],
-          correctAnswer: 1
-        }
-      ],
-      passingScore: 70,
-      timeLimit: 120,
-      attemptsAllowed: 3
+      title: data.title,
+      category: data.category,
+      difficulty: data.difficulty,
+      questions: data.questions,
+      passingScore: data.passingScore,
+      timeLimit: data.timeLimit,
+      attemptsAllowed: data.attemptsAllowed,
+      isActive: true,
+      isTemplate: !data.raffleId,
+      raffleId: data.raffleId,
+      createdBy: session.id
     })
 
     return NextResponse.json({ success: true, quiz })

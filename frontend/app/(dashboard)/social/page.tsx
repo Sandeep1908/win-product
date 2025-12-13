@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { User, Trophy, Ticket, Calendar, Share2 } from "lucide-react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { User, Trophy, Ticket, Calendar, Share2, Crown } from "lucide-react"
 
 interface SocialProfile {
   displayName: string
@@ -23,6 +24,7 @@ interface SocialProfile {
 
 export default function SocialPage() {
   const [profile, setProfile] = useState<SocialProfile | null>(null)
+  const [leaderboard, setLeaderboard] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [formData, setFormData] = useState({
@@ -33,6 +35,7 @@ export default function SocialPage() {
 
   useEffect(() => {
     fetchProfile()
+    fetchLeaderboard()
   }, [])
 
   const fetchProfile = async () => {
@@ -51,6 +54,18 @@ export default function SocialPage() {
       console.error('Failed to fetch profile:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchLeaderboard = async () => {
+    try {
+      const res = await fetch('/api/social/leaderboard')
+      if (res.ok) {
+        const data = await res.json()
+        setLeaderboard(data.leaderboard || [])
+      }
+    } catch (error) {
+      console.error('Failed to fetch leaderboard:', error)
     }
   }
 
@@ -84,11 +99,18 @@ export default function SocialPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Social Profile</h1>
-        <p className="text-muted-foreground">Manage your public profile and social settings</p>
+        <h1 className="text-3xl font-bold">Social</h1>
+        <p className="text-muted-foreground">Manage your profile and view leaderboard</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <Tabs defaultValue="profile" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="profile" className="space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <Card>
           <CardHeader>
             <CardTitle>Profile Settings</CardTitle>
@@ -190,7 +212,64 @@ export default function SocialPage() {
             </CardContent>
           </Card>
         )}
-      </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="leaderboard">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Crown className="h-5 w-5 text-yellow-600" />
+                Top Players
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {leaderboard.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  No leaderboard data available
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {leaderboard.map((player: any, index: number) => (
+                    <div
+                      key={player._id}
+                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-full font-bold ${
+                          index === 0 ? 'bg-yellow-100 text-yellow-800' :
+                          index === 1 ? 'bg-gray-100 text-gray-800' :
+                          index === 2 ? 'bg-orange-100 text-orange-800' :
+                          'bg-muted text-muted-foreground'
+                        }`}>
+                          {index + 1}
+                        </div>
+                        <div>
+                          <h3 className="font-semibold">{player.name}</h3>
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Badge variant="secondary">Level {player.level || 1}</Badge>
+                            <span>•</span>
+                            <span>{player.totalTickets || 0} tickets</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-primary">{player.xp || 0} XP</div>
+                        {player.totalWins > 0 && (
+                          <div className="flex items-center gap-1 text-sm text-yellow-600">
+                            <Trophy className="h-3 w-3" />
+                            {player.totalWins}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

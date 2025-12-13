@@ -31,6 +31,7 @@ export default function TicketsPage() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "won" | "lost">("all")
+  const [dateRange, setDateRange] = useState<"all" | "week" | "month">("all")
 
   useEffect(() => {
     fetchTickets()
@@ -50,10 +51,30 @@ export default function TicketsPage() {
     }
   }
 
-  const filteredTickets = tickets.filter(ticket => {
-    const matchesSearch = ticket.raffleId.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         ticket.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesFilter = filterStatus === "all" || ticket.status === filterStatus
+  // Group tickets by raffle
+  const groupedTickets = tickets.reduce((acc, ticket) => {
+    const raffleId = ticket.raffleId._id
+    if (!acc[raffleId]) {
+      acc[raffleId] = {
+        raffle: ticket.raffleId,
+        tickets: [],
+        count: 0,
+        entryMethod: ticket.entryMethod,
+        purchasedAt: ticket.purchasedAt,
+        ticketStatus: ticket.status,
+        raffleStatus: ticket.raffleId.status
+      }
+    }
+    acc[raffleId].tickets.push(ticket)
+    acc[raffleId].count++
+    return acc
+  }, {} as Record<string, any>)
+
+  const groupedArray = Object.values(groupedTickets)
+
+  const filteredTickets = groupedArray.filter(group => {
+    const matchesSearch = group.raffle.title.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesFilter = filterStatus === "all" || group.ticketStatus === filterStatus
     return matchesSearch && matchesFilter
   })
 
@@ -222,34 +243,42 @@ export default function TicketsPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredTickets.map((ticket) => (
+              {filteredTickets.map((group) => (
                 <div
-                  key={ticket._id}
+                  key={group.raffle._id}
                   className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-medium">{ticket.raffleId.title}</h3>
-                      <Badge className={getStatusColor(ticket.status)}>
-                        {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
+                      <h3 className="font-medium">{group.raffle.title}</h3>
+                      {group.raffleStatus === 'completed' ? (
+                        <Badge className={getStatusColor(group.ticketStatus)}>
+                          {group.ticketStatus === 'won' ? 'Won' : group.ticketStatus === 'lost' ? 'Lost' : 'Completed'}
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-blue-100 text-blue-800">
+                          Active
+                        </Badge>
+                      )}
+                      {getEntryMethodBadge(group.entryMethod)}
+                      <Badge variant="outline">
+                        {group.count} {group.count === 1 ? 'Ticket' : 'Tickets'}
                       </Badge>
-                      {getEntryMethodBadge(ticket.entryMethod)}
                     </div>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <span>Ticket: {ticket.ticketNumber}</span>
-                      <span>Prize: {ticket.raffleId.prize}</span>
-                      <span>Draw: {formatDate(ticket.raffleId.drawDate)}</span>
-                      <span>Entered: {formatDate(ticket.purchasedAt)}</span>
+                      <span>Prize: {group.raffle.prize}</span>
+                      <span>Draw: {formatDate(group.raffle.drawDate)}</span>
+                      <span>Purchased: {formatDate(group.purchasedAt)}</span>
+                      {group.entryMethod === "alternative" && (
+                        <span className="font-medium text-foreground">
+                          Total: {formatCurrency(group.raffle.ticketPrice * group.count)}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {ticket.entryMethod === "alternative" && (
-                      <span className="text-sm font-medium">
-                        {formatCurrency(ticket.raffleId.ticketPrice)}
-                      </span>
-                    )}
                     <Button variant="outline" size="sm" asChild>
-                      <Link href={`/raffles/${ticket.raffleId._id}`}>
+                      <Link href={`/raffles/${group.raffle._id}`}>
                         View Raffle
                       </Link>
                     </Button>

@@ -61,9 +61,12 @@ export function RaffleCard({ raffle }: RaffleCardProps) {
           <Progress value={progress} className="h-2" />
         </div>
 
-        <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-          <Clock className="h-4 w-4" />
-          {isEnded ? <span>Draw completed</span> : <CountdownTimer endDate={raffle.drawDate} />}
+        <div className="mb-4 flex items-center gap-2 text-sm">
+          {isEnded ? (
+            <span className="text-muted-foreground">Draw completed</span>
+          ) : (
+            <CountdownTimer drawDate={raffle.drawDate} compact />
+          )}
         </div>
 
         <div className="flex items-center justify-between">
