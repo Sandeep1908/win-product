@@ -7,6 +7,9 @@ interface User {
   name: string
   email: string
   role: "user" | "admin"
+  isPremium?: boolean
+  premiumTier?: string
+  premiumExpiresAt?: string
 }
 
 interface UserContextType {

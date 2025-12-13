@@ -11,6 +11,8 @@ interface DashboardSidebarProps {
   user: {
     name: string
     email: string
+    isPremium?: boolean
+    premiumTier?: string
   }
 }
 
@@ -74,6 +76,9 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
             <div className="flex-1 overflow-hidden">
               <p className="truncate text-sm font-medium">{user.name}</p>
               <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+              {user.isPremium && (
+                <p className="truncate text-xs text-amber-600 font-medium mt-0.5">⭐ Premium Member</p>
+              )}
             </div>
           </div>
           <div className="flex gap-2">

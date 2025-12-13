@@ -28,15 +28,19 @@ interface RaffleDetailClientProps {
     status: string
     featured?: boolean
     requiresQuiz: boolean
+    premiumOnly?: boolean
   }
   user?: {
     name: string
     email: string
+    isPremium?: boolean
+    premiumTier?: string
   } | null
   kycStatus?: string
+  discount?: number
 }
 
-export function RaffleDetailClient({ raffle, user, kycStatus }: RaffleDetailClientProps) {
+export function RaffleDetailClient({ raffle, user, kycStatus, discount }: RaffleDetailClientProps) {
   const [buyModalOpen, setBuyModalOpen] = useState(false)
   const progress = calculateProgress(raffle.soldTickets, raffle.totalTickets)
   const isEnded = new Date(raffle.drawDate) < new Date()
@@ -44,6 +48,8 @@ export function RaffleDetailClient({ raffle, user, kycStatus }: RaffleDetailClie
   const isCancelled = raffle.status === 'cancelled'
   const isActive = raffle.status === 'active' && !isEnded
   const ticketsRemaining = raffle.totalTickets - raffle.soldTickets
+  const isPremium = user?.isPremium
+  const discountedPrice = discount ? raffle.ticketPrice * (1 - discount / 100) : raffle.ticketPrice
 
   console.log('--------rafflee',raffle)
   return (
@@ -97,7 +103,15 @@ export function RaffleDetailClient({ raffle, user, kycStatus }: RaffleDetailClie
                   <Ticket className="h-5 w-5 text-primary" />
                   <div>
                     <p className="text-sm text-muted-foreground">Ticket Price</p>
-                    <p className="font-bold">{formatCurrency(raffle.ticketPrice)}</p>
+                    {discount ? (
+                      <div>
+                        <p className="font-bold text-green-600">{formatCurrency(discountedPrice)}</p>
+                        <p className="text-xs text-muted-foreground line-through">{formatCurrency(raffle.ticketPrice)}</p>
+                        <Badge className="mt-1 bg-green-100 text-green-800 text-xs">-{discount}% Premium</Badge>
+                      </div>
+                    ) : (
+                      <p className="font-bold">{formatCurrency(raffle.ticketPrice)}</p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -197,9 +211,20 @@ export function RaffleDetailClient({ raffle, user, kycStatus }: RaffleDetailClie
                     <Link href="/dashboard/kyc">Complete KYC</Link>
                   </Button>
                 </>
+              ) : raffle.premiumOnly && !isPremium ? (
+                <>
+                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-center">
+                    <p className="font-semibold text-amber-900">👑 Premium Only Raffle</p>
+                    <p className="text-sm text-amber-700 mt-1">Upgrade to premium to access this exclusive raffle</p>
+                  </div>
+                  <Button size="lg" className="w-full mt-3" asChild>
+                    <Link href="/premium">Upgrade to Premium</Link>
+                  </Button>
+                </>
               ) : (
                 <Button size="lg" className="w-full" onClick={() => setBuyModalOpen(true)}>
-                  Buy Tickets - {formatCurrency(raffle.ticketPrice)} each
+                  Buy Tickets - {formatCurrency(discount ? discountedPrice : raffle.ticketPrice)} each
+                  {discount && <Badge className="ml-2 bg-green-100 text-green-800">-{discount}%</Badge>}
                 </Button>
               )}
             </div>

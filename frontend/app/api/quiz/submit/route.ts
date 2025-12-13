@@ -78,16 +78,22 @@ export async function POST(request: Request) {
         raffle.soldTickets += 1
         await raffle.save()
 
-        // Award XP
-        await addXP(session.id, 20, 'Passed quiz')
+        // Award XP with premium multiplier
+        const { User } = await import('@/models/user')
+        const user = await User.findById(session.id)
+        let xpAmount = 20
+        if (user?.isPremium && user.premiumExpiresAt && new Date(user.premiumExpiresAt) > new Date()) {
+          const multipliers = { basic: 1, pro: 2, elite: 3 }
+          const multiplier = multipliers[user.premiumTier as keyof typeof multipliers] || 1
+          xpAmount = 20 * multiplier
+        }
+        await addXP(session.id, xpAmount, 'Passed quiz')
 
         // Check achievement
         await checkAchievement(session.id, 'QUIZ_MASTER')
 
         // Send email
         try {
-          const { User } = await import('@/models/user')
-          const user = await User.findById(session.id)
           if (user) {
             const { sendEmail, emailTemplates } = await import('@/lib/email')
             await sendEmail(

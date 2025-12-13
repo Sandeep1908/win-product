@@ -30,11 +30,17 @@ export default async function RaffleDetailPage({ params }: { params: Promise<{ i
   }
 
   let kycStatus = 'not_submitted'
+  let discount = 0
   if (session) {
     await connectDB()
     const kyc = await KYC.findOne({ userId: session.id })
     kycStatus = kyc?.status || 'not_submitted'
+    
+    if (session.isPremium && session.premiumTier) {
+      const discounts = { basic: 10, pro: 20, elite: 30 }
+      discount = discounts[session.premiumTier as keyof typeof discounts] || 0
+    }
   }
 
-  return <RaffleDetailClient raffle={raffle} user={session} kycStatus={kycStatus} />
+  return <RaffleDetailClient raffle={raffle} user={session} kycStatus={kycStatus} discount={discount} />
 }

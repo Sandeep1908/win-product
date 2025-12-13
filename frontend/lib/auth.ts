@@ -6,6 +6,8 @@ export interface UserPayload {
   name: string
   role: "user" | "admin"
   kycStatus?: string
+  isPremium?: boolean
+  premiumTier?: string
 }
 
 // Server-side session check using cookie parsing

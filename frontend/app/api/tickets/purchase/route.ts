@@ -30,6 +30,10 @@ export async function POST(request: Request) {
       }, { status: 403 })
     }
 
+    // Get user for premium discount
+    const { User } = await import("@/models/user")
+    const user = await User.findById(session.id)
+    
     const raffle = await Raffle.findById(raffleId)
     if (!raffle) {
       return NextResponse.json({ error: "Raffle not found" }, { status: 404 })
@@ -48,8 +52,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Only ${availableTickets} tickets available` }, { status: 400 })
     }
 
-    // Calculate GST (18% on ticket price)
-    const baseAmount = raffle.ticketPrice * quantity
+    // Apply premium discount
+    let discountPercent = 0
+    if (user?.isPremium && user.premiumExpiresAt && new Date(user.premiumExpiresAt) > new Date()) {
+      const discounts = { basic: 10, pro: 20, elite: 30 }
+      discountPercent = discounts[user.premiumTier as keyof typeof discounts] || 0
+    }
+
+    // Calculate amounts with discount
+    const originalAmount = raffle.ticketPrice * quantity
+    const discountAmount = Math.round(originalAmount * (discountPercent / 100) * 100) / 100
+    const baseAmount = originalAmount - discountAmount
     const gstAmount = Math.round(baseAmount * 0.18 * 100) / 100 // 18% GST
     const totalAmount = baseAmount + gstAmount
     const amountInPaise = Math.round(totalAmount * 100) // Convert to paise
@@ -87,6 +100,11 @@ export async function POST(request: Request) {
       totalAmount,
       currency: "INR",
       transactionId: transaction._id,
+      discount: discountPercent > 0 ? {
+        percent: discountPercent,
+        amount: discountAmount,
+        originalAmount
+      } : null
     })
   } catch (error) {
     console.error("Purchase error:", error)

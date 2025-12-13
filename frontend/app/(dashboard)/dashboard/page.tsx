@@ -165,9 +165,19 @@ export default function DashboardPage() {
         raffleName={winnerData.raffleName}
       />
       <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
-        <p className="mt-1 text-muted-foreground">Here's an overview of your contest activity</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2">
+            Welcome back, {userName}!
+            {stats.isPremium && (
+              <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0">
+                <Crown className="w-3 h-3 mr-1" />
+                Premium
+              </Badge>
+            )}
+          </h1>
+          <p className="mt-1 text-muted-foreground">Here's an overview of your contest activity</p>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

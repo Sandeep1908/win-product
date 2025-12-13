@@ -14,6 +14,8 @@ export interface IRaffle extends Document {
   winningTicketNumber?: string
   status: "draft" | "active" | "completed" | "cancelled"
   featured: boolean
+  premiumOnly: boolean
+  earlyAccessHours: number
   sponsorId?: mongoose.Types.ObjectId
   requiresQuiz: boolean
   affiliateCommissionEnabled: boolean
@@ -35,6 +37,8 @@ const RaffleSchema = new Schema<IRaffle>(
     winningTicketNumber: { type: String },
     status: { type: String, enum: ["draft", "active", "completed", "cancelled"], default: "draft" },
     featured: { type: Boolean, default: false },
+    premiumOnly: { type: Boolean, default: false },
+    earlyAccessHours: { type: Number, default: 0 },
     sponsorId: { type: Schema.Types.ObjectId, ref: "Sponsor" },
     requiresQuiz: { type: Boolean, default: true },
     affiliateCommissionEnabled: { type: Boolean, default: true },

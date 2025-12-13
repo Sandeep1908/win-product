@@ -69,7 +69,9 @@ export async function POST(request: NextRequest) {
       email: user.email,
       name: user.name,
       role: user.role,
-      kycStatus: user.kycStatus
+      kycStatus: user.kycStatus,
+      isPremium: user.isPremium,
+      premiumTier: user.premiumTier
     })
 
     return NextResponse.json({
