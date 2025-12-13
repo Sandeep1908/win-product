@@ -170,7 +170,7 @@ export default function DashboardPage() {
           <h1 className="text-3xl font-bold flex items-center gap-2">
             Welcome back, {userName}!
             {stats.isPremium && (
-              <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0">
+              <Badge className="bg-gradient-to-r from-blue-500 to-blue-600 text-white border-0">
                 <Crown className="w-3 h-3 mr-1" />
                 Premium
               </Badge>
@@ -201,7 +201,7 @@ export default function DashboardPage() {
         </Card>
 
         {stats.isPremium ? (
-          <Card className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0">
+          <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white border-0">
             <CardContent className="flex items-center justify-between p-6">
               <div className="flex items-center gap-4">
                 <Crown className="w-10 h-10" />
