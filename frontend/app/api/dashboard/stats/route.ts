@@ -15,6 +15,11 @@ export async function GET() {
     await connectDB()
     console.log('Fetching dashboard stats for user:', session.id)
     
+    // Get user data for premium status
+    const { User } = await import('@/models/user')
+    const user = await User.findById(session.id)
+    const isPremium = user?.isPremium && user.premiumExpiresAt && new Date(user.premiumExpiresAt) > new Date()
+    
     // Get user's tickets
     const userTickets = await Ticket.find({ userId: session.id })
     console.log('Found user tickets:', userTickets.length)
@@ -48,7 +53,7 @@ export async function GET() {
       totalTickets: userTickets.length,
       activeRaffles: activeRaffles,
       totalWinnings: wonTickets.length,
-      isPremium: false,
+      isPremium: isPremium || false,
       kycStatus,
       recentTickets: recentTickets.map(ticket => ({
         _id: ticket._id,
