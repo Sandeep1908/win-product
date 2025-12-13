@@ -25,6 +25,7 @@ export default function PurchasePage() {
   const [upiOpen, setUpiOpen] = useState(false)
   const [paymentStep, setPaymentStep] = useState<'select' | 'processing' | 'success' | 'error'>('select')
   const [errorMessage, setErrorMessage] = useState('')
+  const [priceInfo, setPriceInfo] = useState<any>(null)
 
   useEffect(() => {
     fetchRaffle()
@@ -36,9 +37,27 @@ export default function PurchasePage() {
       if (response.ok) {
         const data = await response.json()
         setRaffle(data.raffle)
+        // Fetch pricing info with premium discount
+        fetchPriceInfo(data.raffle._id)
       }
     } catch (error) {
       console.error("Failed to fetch raffle:", error)
+    }
+  }
+
+  const fetchPriceInfo = async (raffleId: string) => {
+    try {
+      const response = await fetch('/api/tickets/price-info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raffleId, quantity })
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setPriceInfo(data)
+      }
+    } catch (error) {
+      console.error('Failed to fetch price info:', error)
     }
   }
 
@@ -232,9 +251,15 @@ export default function PurchasePage() {
     )
   }
 
-  const baseAmount = raffle.ticketPrice * quantity
-  const gstDetails = addGST(baseAmount)
+  // Use price info from API if available, otherwise fallback to original calculation
+  const baseAmount = priceInfo ? priceInfo.baseAmount : raffle.ticketPrice * quantity
+  const gstDetails = priceInfo ? {
+    baseAmount: priceInfo.baseAmount,
+    gstAmount: priceInfo.gstAmount,
+    totalAmount: priceInfo.totalAmount
+  } : addGST(baseAmount)
   const totalWithGST = gstDetails.totalAmount
+  const hasDiscount = priceInfo?.discount && priceInfo.discount.percent > 0
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-accent/20">
@@ -259,14 +284,22 @@ export default function PurchasePage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    onClick={() => {
+                      const newQuantity = Math.max(1, quantity - 1)
+                      setQuantity(newQuantity)
+                      if (raffle) fetchPriceInfo(raffle._id)
+                    }}
                   >
                     <Minus className="h-4 w-4" />
                   </Button>
                   <Input
                     type="number"
                     value={quantity}
-                    onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                    onChange={(e) => {
+                      const newQuantity = Math.max(1, parseInt(e.target.value) || 1)
+                      setQuantity(newQuantity)
+                      if (raffle) fetchPriceInfo(raffle._id)
+                    }}
                     className="w-20 text-center"
                     min="1"
                     max="10"
@@ -274,7 +307,11 @@ export default function PurchasePage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => setQuantity(Math.min(10, quantity + 1))}
+                    onClick={() => {
+                      const newQuantity = Math.min(10, quantity + 1)
+                      setQuantity(newQuantity)
+                      if (raffle) fetchPriceInfo(raffle._id)
+                    }}
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
@@ -282,6 +319,18 @@ export default function PurchasePage() {
               </div>
 
               <div className="space-y-2 p-4 bg-muted rounded-lg">
+                {hasDiscount && (
+                  <>
+                    <div className="flex justify-between text-sm">
+                      <span>Original Amount ({quantity} tickets)</span>
+                      <span className="line-through text-muted-foreground">₹{priceInfo.discount.originalAmount}</span>
+                    </div>
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Premium Discount ({priceInfo.discount.percent}%)</span>
+                      <span>-₹{priceInfo.discount.amount}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between">
                   <span>Base Amount ({quantity} tickets)</span>
                   <span>₹{gstDetails.baseAmount}</span>
@@ -294,6 +343,13 @@ export default function PurchasePage() {
                   <span>Total</span>
                   <span>₹{totalWithGST}</span>
                 </div>
+                {hasDiscount && (
+                  <div className="text-center">
+                    <Badge className="bg-green-100 text-green-800">
+                      You saved ₹{priceInfo.discount.amount} with Premium!
+                    </Badge>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

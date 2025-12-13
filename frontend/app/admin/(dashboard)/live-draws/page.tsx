@@ -4,7 +4,9 @@ import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Play, Square, Calendar, Users } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Play, Square, Calendar, Users, Plus } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
 
 interface LiveDraw {
   _id: string
@@ -18,10 +20,15 @@ interface LiveDraw {
 
 export default function LiveDrawsPage() {
   const [liveDraws, setLiveDraws] = useState<LiveDraw[]>([])
+  const [raffles, setRaffles] = useState<any[]>([])
+  const [selectedRaffle, setSelectedRaffle] = useState('')
   const [loading, setLoading] = useState(true)
+  const [creating, setCreating] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     fetchLiveDraws()
+    fetchRaffles()
   }, [])
 
   const fetchLiveDraws = async () => {
@@ -35,6 +42,61 @@ export default function LiveDrawsPage() {
       console.error('Failed to fetch live draws:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchRaffles = async () => {
+    try {
+      const res = await fetch('/api/admin/raffles')
+      if (res.ok) {
+        const data = await res.json()
+        setRaffles(data.raffles.filter((r: any) => r.status === 'active'))
+      }
+    } catch (error) {
+      console.error('Failed to fetch raffles:', error)
+    }
+  }
+
+  const createLiveDraw = async () => {
+    if (!selectedRaffle) {
+      toast({
+        title: 'Error',
+        description: 'Please select a raffle',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    setCreating(true)
+    try {
+      const res = await fetch('/api/admin/live-draws', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          raffleId: selectedRaffle,
+          scheduledTime: new Date(Date.now() + 5 * 60 * 1000), // 5 minutes from now
+          chatEnabled: true
+        })
+      })
+      
+      if (res.ok) {
+        toast({
+          title: 'Success',
+          description: 'Live draw created successfully'
+        })
+        setSelectedRaffle('')
+        fetchLiveDraws()
+      } else {
+        throw new Error('Failed to create live draw')
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to create live draw',
+        variant: 'destructive'
+      })
+    } finally {
+      setCreating(false)
     }
   }
 
@@ -94,6 +156,32 @@ export default function LiveDrawsPage() {
           <p className="text-muted-foreground">Manage live draw events</p>
         </div>
       </div>
+
+      {/* Create Live Draw */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex items-center gap-4">
+            <div className="flex-1">
+              <Select value={selectedRaffle} onValueChange={setSelectedRaffle}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a raffle to create live draw" />
+                </SelectTrigger>
+                <SelectContent>
+                  {raffles.map((raffle) => (
+                    <SelectItem key={raffle._id} value={raffle._id}>
+                      {raffle.title} - {raffle.prize}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={createLiveDraw} disabled={creating || !selectedRaffle}>
+              <Plus className="h-4 w-4 mr-2" />
+              {creating ? 'Creating...' : 'Create Live Draw'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4">
         {liveDraws.map((draw) => (

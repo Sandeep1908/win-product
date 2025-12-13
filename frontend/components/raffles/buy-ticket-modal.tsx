@@ -158,6 +158,11 @@ export function BuyTicketModal({ open, onOpenChange, raffle }: BuyTicketModalPro
                     <Shield className="mr-2 h-4 w-4" />
                     KYC Required
                   </>
+                ) : user?.isPremium ? (
+                  <>
+                    Buy Tickets - <span className="line-through text-muted-foreground">₹{raffle.ticketPrice}</span>
+                    <span className="ml-1 text-green-600">₹{Math.round(raffle.ticketPrice * (1 - (user.premiumTier === 'basic' ? 0.1 : user.premiumTier === 'pro' ? 0.2 : 0.3)))}</span>
+                  </>
                 ) : user ? (
                   `Buy Tickets - ₹${raffle.ticketPrice}`
                 ) : (

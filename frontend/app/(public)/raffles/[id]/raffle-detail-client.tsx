@@ -12,7 +12,7 @@ import { CountdownTimer } from "@/components/raffles/countdown-timer"
 import { BuyTicketModal } from "@/components/raffles/buy-ticket-modal"
 import { SocialShare } from "@/components/raffles/social-share"
 import { formatCurrency, calculateProgress, formatDate } from "@/lib/utils"
-import { ArrowLeft, Calendar, Ticket, Users, Shield } from "lucide-react"
+import { ArrowLeft, Calendar, Ticket, Users, Shield, Play } from "lucide-react"
 
 interface RaffleDetailClientProps {
   raffle: {
@@ -228,6 +228,18 @@ export function RaffleDetailClient({ raffle, user, kycStatus, discount }: Raffle
                 </Button>
               )}
             </div>
+
+            {/* Live Draw Link */}
+            {isActive && (
+              <div className="mt-4">
+                <Button variant="outline" className="w-full" asChild>
+                  <Link href={`/live-draw/${raffle._id}`}>
+                    <Play className="h-4 w-4 mr-2" />
+                    Watch Live Draw
+                  </Link>
+                </Button>
+              </div>
+            )}
 
             {/* Social Share */}
             <div className="mt-6 flex items-center justify-between">
