@@ -6,7 +6,7 @@ import { Ticket } from "@/models/ticket"
 import { User } from "@/models/user"
 import { getSession } from "@/lib/auth"
 import { verifyPaymentSignature, generateTicketNumber } from "@/lib/razorpay"
-import { sendTicketPurchaseEmail } from "@/lib/email"
+// Email disabled
 
 export async function POST(request: Request) {
   try {
@@ -63,6 +63,8 @@ export async function POST(request: Request) {
         ticketNumber,
         transactionId: transaction._id,
         purchasedAt: new Date(),
+        status: "active",
+        entryMethod: "alternative"
       })
     }
 
@@ -70,18 +72,27 @@ export async function POST(request: Request) {
     await Ticket.insertMany(tickets)
 
     // Update raffle sold count
+    console.log(`Updating raffle ${raffle._id} soldTickets from ${raffle.soldTickets} to ${raffle.soldTickets + transaction.ticketCount}`)
     raffle.soldTickets += transaction.ticketCount
     await raffle.save()
+    console.log(`Raffle updated successfully. New soldTickets: ${raffle.soldTickets}`)
 
-    // Send confirmation email
+    // Send purchase confirmation email
     try {
       const user = await User.findById(session.id)
       if (user) {
-        await sendTicketPurchaseEmail(user.email, user.name, raffle.title, ticketNumbers, transaction.amount)
+        const { sendEmail, emailTemplates } = await import('@/lib/email')
+        await sendEmail(
+          user.email,
+          'Ticket Purchase Confirmation',
+          emailTemplates.ticketPurchase(user.name, raffle.title, ticketNumbers)
+        )
       }
     } catch (emailError) {
-      console.error("Failed to send purchase email:", emailError)
+      console.error('Failed to send confirmation email:', emailError)
     }
+    
+    console.log(`Tickets created for user ${session.id}:`, ticketNumbers)
 
     return NextResponse.json({
       message: "Payment verified and tickets created",

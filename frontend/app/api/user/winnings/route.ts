@@ -1,48 +1,35 @@
 import { NextResponse } from "next/server"
 import { connectDB } from "@/lib/db"
 import { Ticket } from "@/models/ticket"
-import { Raffle } from "@/models/raffle"
-import { verifyToken } from "@/lib/auth"
-import { cookies } from "next/headers"
+import { getSession } from "@/lib/auth"
 
 export async function GET() {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("token")?.value
-
-    if (!token) {
+    const session = await getSession()
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const decoded = verifyToken(token)
-    if (!decoded) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 })
-    }
-
     await connectDB()
+    
+    const winnings = await Ticket.find({ 
+      userId: session.id, 
+      status: "won" 
+    })
+    .populate('raffleId', 'title prize prizeImage')
+    .sort({ updatedAt: -1 })
 
-    const winningTickets = await Ticket.find({ userId: decoded.userId, isWinner: true })
+    const formattedWinnings = winnings.map(ticket => ({
+      _id: ticket._id,
+      raffleId: ticket.raffleId,
+      ticketNumber: ticket.ticketNumber,
+      wonAt: ticket.updatedAt,
+      prizeStatus: ticket.prizeStatus || "pending"
+    }))
 
-    const winningsWithRaffles = await Promise.all(
-      winningTickets.map(async (ticket) => {
-        const raffle = await Raffle.findById(ticket.raffleId)
-        return {
-          ...ticket.toObject(),
-          raffle: raffle
-            ? {
-                title: raffle.title,
-                prize: raffle.prize,
-                prizeImage: raffle.prizeImage,
-                drawnAt: raffle.winner?.drawnAt,
-              }
-            : null,
-        }
-      }),
-    )
-
-    return NextResponse.json({ winnings: winningsWithRaffles })
+    return NextResponse.json({ winnings: formattedWinnings })
   } catch (error) {
-    console.error("Get winnings error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    console.error("Failed to fetch winnings:", error)
+    return NextResponse.json({ error: "Failed to fetch winnings" }, { status: 500 })
   }
 }

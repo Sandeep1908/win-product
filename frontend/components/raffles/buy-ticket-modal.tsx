@@ -1,10 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Zap, Trophy, Gift } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Zap, Trophy, Gift, User, LogIn } from "lucide-react"
 import { QuizModal } from "./quiz-modal"
+import { useUser } from "@/contexts/user-context"
+import Link from "next/link"
 
 interface BuyTicketModalProps {
   open: boolean
@@ -16,23 +20,32 @@ interface BuyTicketModalProps {
     soldTickets: number
     requiresQuiz: boolean
   }
-  user?: {
-    name: string
-    email: string
-  } | null
 }
 
-export function BuyTicketModal({ open, onOpenChange, raffle, user }: BuyTicketModalProps) {
+export function BuyTicketModal({ open, onOpenChange, raffle }: BuyTicketModalProps) {
   const [quizOpen, setQuizOpen] = useState(false)
+  const { user } = useUser()
+  const router = useRouter()
 
   const handleFreeEntry = () => {
     if (!user) {
-      window.location.href = "/login?redirect=" + encodeURIComponent(window.location.pathname)
+      onOpenChange(false)
+      router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)
       return
     }
 
     onOpenChange(false)
     setQuizOpen(true)
+  }
+
+  const handlePurchase = () => {
+    if (!user) {
+      onOpenChange(false)
+      router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)
+      return
+    }
+    
+    window.open(`/raffles/${raffle._id}/purchase`, '_blank')
   }
 
   const handleQuizSuccess = () => {
@@ -50,6 +63,22 @@ export function BuyTicketModal({ open, onOpenChange, raffle, user }: BuyTicketMo
           </DialogHeader>
 
           <div className="space-y-4 py-4">
+            {/* User Status */}
+            {user ? (
+              <Alert>
+                <User className="h-4 w-4" />
+                <AlertDescription>
+                  Welcome back, <strong>{user.name}</strong>! Choose your entry method below.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert>
+                <LogIn className="h-4 w-4" />
+                <AlertDescription>
+                  You'll need to <strong>login or create an account</strong> to enter this raffle.
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="text-center space-y-2">
               <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-2">
                 <Gift className="h-8 w-8 text-primary" />
@@ -74,7 +103,25 @@ export function BuyTicketModal({ open, onOpenChange, raffle, user }: BuyTicketMo
             <div className="space-y-3">
               <Button className="w-full" size="lg" onClick={handleFreeEntry}>
                 <Zap className="mr-2 h-5 w-5" />
-                Start Quiz - Free Entry
+                {user ? 'Start Quiz - Free Entry' : 'Login to Start Quiz'}
+              </Button>
+              
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">Or</span>
+                </div>
+              </div>
+              
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                size="lg" 
+                onClick={handlePurchase}
+              >
+                {user ? 'Buy Tickets Directly' : 'Login to Buy Tickets'}
               </Button>
 
               <p className="text-xs text-center text-muted-foreground">

@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Menu, X, Trophy, User, LogOut } from "lucide-react"
 import {
@@ -11,16 +12,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useUser } from "@/contexts/user-context"
 
-interface HeaderProps {
-  user?: {
-    name: string
-    email: string
-  } | null
-}
-
-export function Header({ user }: HeaderProps) {
+export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { user, logout } = useUser()
+  const router = useRouter()
+
+  const handleLogout = async () => {
+    await logout()
+    router.push('/')
+    router.refresh()
+  }
 
   const navigation = [
     { name: "Home", href: "/" },
@@ -82,13 +85,9 @@ export function Header({ user }: HeaderProps) {
                   <Link href="/dashboard/profile">Profile</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <form action="/api/auth/logout" method="POST">
-                    <button type="submit" className="flex w-full items-center gap-2 text-destructive">
-                      <LogOut className="h-4 w-4" />
-                      Logout
-                    </button>
-                  </form>
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Logout
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -130,11 +129,12 @@ export function Header({ user }: HeaderProps) {
                   <Link href="/dashboard" className="block px-3 py-2 font-medium">
                     Dashboard
                   </Link>
-                  <form action="/api/auth/logout" method="POST">
-                    <button type="submit" className="w-full px-3 py-2 text-left font-medium text-destructive">
-                      Logout
-                    </button>
-                  </form>
+                  <button 
+                    onClick={handleLogout}
+                    className="w-full px-3 py-2 text-left font-medium text-destructive"
+                  >
+                    Logout
+                  </button>
                 </>
               ) : (
                 <>

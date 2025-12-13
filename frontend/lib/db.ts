@@ -30,7 +30,18 @@ export async function connectDB() {
     const opts = {
       bufferCommands: false,
     }
-    cached!.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => mongoose)
+    cached!.promise = mongoose.connect(MONGODB_URI, opts).then(async (mongoose) => {
+      // Auto-migrate missing fields on startup
+      try {
+        await mongoose.connection.db.collection('raffles').updateMany(
+          { ticketPrice: { $exists: false } },
+          { $set: { ticketPrice: 99 } }
+        )
+      } catch (error) {
+        // Migration completed or not needed
+      }
+      return mongoose
+    })
   }
 
   try {

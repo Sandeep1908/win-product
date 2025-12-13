@@ -1,42 +1,56 @@
 import { NextResponse } from "next/server"
-import dbConnect from "@/lib/db"
-import User from "@/models/user"
-import Raffle from "@/models/raffle"
-import Ticket from "@/models/ticket"
-import Transaction from "@/models/transaction"
-import { verifyAdminToken } from "@/lib/admin-auth"
-import { cookies } from "next/headers"
+import { connectDB } from "@/lib/db"
+import { Raffle } from "@/models/raffle"
+import { User } from "@/models/user"
+import { Ticket } from "@/models/ticket"
 
 export async function GET() {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("admin-token")?.value
-
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    await dbConnect()
-
-    const [totalUsers, totalRaffles, totalTickets, transactions] = await Promise.all([
-      User.countDocuments(),
-      Raffle.countDocuments(),
-      Ticket.countDocuments({ status: "confirmed" }),
-      Transaction.find({ status: "completed" }),
-    ])
-
-    const totalRevenue = transactions.reduce((sum, t) => sum + t.amount, 0)
+    await connectDB()
+    
+    // Get total raffles
+    const totalRaffles = await Raffle.countDocuments()
+    
+    // Get active raffles
     const activeRaffles = await Raffle.countDocuments({ status: "active" })
+    
+    // Get total users
+    const totalUsers = await User.countDocuments()
+    
+    // Get total tickets sold
+    const totalTicketsSold = await Ticket.countDocuments({ 
+      status: { $in: ["active", "won"] } 
+    })
+    
+    // Calculate total revenue
+    const tickets = await Ticket.find({ 
+      status: { $in: ["active", "won"] } 
+    }).populate('raffleId', 'ticketPrice')
+    
+    const totalRevenue = tickets.reduce((sum, ticket) => {
+      return sum + (ticket.raffleId?.ticketPrice || 0)
+    }, 0)
+    
+    // Get winners this month
+    const startOfMonth = new Date()
+    startOfMonth.setDate(1)
+    startOfMonth.setHours(0, 0, 0, 0)
+    
+    const winnersThisMonth = await Ticket.countDocuments({
+      status: "won",
+      updatedAt: { $gte: startOfMonth }
+    })
 
     return NextResponse.json({
-      totalUsers,
       totalRaffles,
       activeRaffles,
-      totalTickets,
+      totalUsers,
+      totalTicketsSold,
       totalRevenue,
+      winnersThisMonth
     })
   } catch (error) {
-    console.error("Get stats error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    console.error("Failed to fetch admin stats:", error)
+    return NextResponse.json({ error: "Failed to fetch stats" }, { status: 500 })
   }
 }

@@ -6,32 +6,23 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { formatCurrency, formatDate, formatDateTime, calculateProgress } from "@/lib/utils"
 import { ArrowLeft, Edit, Ticket, Users, DollarSign } from "lucide-react"
-import { PickWinnerButton } from "@/components/admin/pick-winner-button"
+import { DrawWinnerButton } from "@/components/admin/draw-winner-button"
 
-// Mock data - replace with actual API call
-const getRaffle = (id: string) => ({
-  _id: id,
-  title: "iPhone 15 Pro Max Giveaway",
-  description:
-    "Win the latest iPhone 15 Pro Max 256GB in your choice of color. This amazing device features the A17 Pro chip, titanium design, and the most powerful camera system ever in an iPhone.",
-  prize: "iPhone 15 Pro Max 256GB",
-  prizeImage: "/placeholder.svg?key=59j8b",
-  ticketPrice: 99,
-  totalTickets: 1000,
-  soldTickets: 756,
-  drawDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-  status: "active",
-  featured: true,
-  createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-  participants: 432,
-  revenue: 74844,
-})
+async function getRaffle(id: string) {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/raffles/${id}`, {
+    cache: 'no-store'
+  })
+  if (!res.ok) throw new Error('Failed to fetch raffle')
+  const data = await res.json()
+  return data.raffle
+}
 
 export default async function RaffleDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const raffle = getRaffle(id)
+  const raffle = await getRaffle(id)
   const progress = calculateProgress(raffle.soldTickets, raffle.totalTickets)
-  const isEnded = new Date(raffle.drawDate) < new Date()
+  const participants = raffle.tickets ? new Set(raffle.tickets.map((t: any) => t.userId._id)).size : 0
+  const revenue = (raffle.soldTickets || 0) * (raffle.ticketPrice || 0)
 
   return (
     <div className="space-y-8">
@@ -51,7 +42,7 @@ export default async function RaffleDetailPage({ params }: { params: Promise<{ i
           </div>
         </div>
         <div className="flex gap-2">
-          {raffle.status === "active" && isEnded && <PickWinnerButton raffleId={raffle._id} />}
+          {raffle.status === "active" && <DrawWinnerButton raffleId={raffle._id} raffleName={raffle.title} />}
           <Button variant="outline" asChild>
             <Link href={`/admin/raffles/${id}/edit`}>
               <Edit className="mr-2 h-4 w-4" />
@@ -120,7 +111,7 @@ export default async function RaffleDetailPage({ params }: { params: Promise<{ i
                 <DollarSign className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{formatCurrency(raffle.revenue)}</p>
+                <p className="text-2xl font-bold">{formatCurrency(revenue)}</p>
                 <p className="text-sm text-muted-foreground">Total Revenue</p>
               </div>
             </CardContent>
@@ -132,7 +123,7 @@ export default async function RaffleDetailPage({ params }: { params: Promise<{ i
                 <Users className="h-6 w-6 text-accent" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{raffle.participants}</p>
+                <p className="text-2xl font-bold">{participants}</p>
                 <p className="text-sm text-muted-foreground">Participants</p>
               </div>
             </CardContent>

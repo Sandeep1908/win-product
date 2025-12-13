@@ -8,6 +8,13 @@ export interface IUser extends Document {
   password: string
   phone?: string
   avatar?: string
+  address?: {
+    street: string
+    city: string
+    state: string
+    postalCode: string
+    country: string
+  }
   verified: boolean
   verificationToken?: string
   resetPasswordToken?: string
@@ -18,6 +25,9 @@ export interface IUser extends Document {
   premiumTier?: "basic" | "pro" | "elite"
   referredBy?: mongoose.Types.ObjectId
   referralCode?: string
+  referralCount: number
+  referralEarnings: number
+  pushSubscription?: any
   createdAt: Date
   updatedAt: Date
   comparePassword(candidatePassword: string): Promise<boolean>
@@ -30,6 +40,13 @@ const UserSchema = new Schema<IUser>(
     password: { type: String, required: true, minlength: 8 },
     phone: { type: String, trim: true },
     avatar: { type: String },
+    address: {
+      street: { type: String },
+      city: { type: String },
+      state: { type: String },
+      postalCode: { type: String },
+      country: { type: String, default: "India" }
+    },
     verified: { type: Boolean, default: false },
     verificationToken: { type: String },
     resetPasswordToken: { type: String },
@@ -40,15 +57,17 @@ const UserSchema = new Schema<IUser>(
     premiumTier: { type: String, enum: ["basic", "pro", "elite"] },
     referredBy: { type: Schema.Types.ObjectId, ref: "User" },
     referralCode: { type: String, unique: true, sparse: true },
+    referralCount: { type: Number, default: 0 },
+    referralEarnings: { type: Number, default: 0 },
+    pushSubscription: { type: Schema.Types.Mixed },
   },
   { timestamps: true },
 )
 
-UserSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next()
+UserSchema.pre("save", async function () {
+  if (!this.isModified("password")) return
   const salt = await bcrypt.genSalt(12)
   this.password = await bcrypt.hash(this.password, salt)
-  next()
 })
 
 UserSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {

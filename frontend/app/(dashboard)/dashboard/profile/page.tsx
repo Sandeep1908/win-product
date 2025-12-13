@@ -1,226 +1,271 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useToast } from "@/hooks/use-toast"
-import { Loader2, User, Mail, Phone, Lock, Eye, EyeOff, Check, X } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
+import { Switch } from "@/components/ui/switch"
+import { Badge } from "@/components/ui/badge"
+import { User, Bell, Shield, MapPin } from "lucide-react"
+import { useUser } from "@/contexts/user-context"
+import { NotificationService } from "@/lib/notifications"
 
 export default function ProfilePage() {
+  const { user, refreshUser } = useUser()
   const [loading, setLoading] = useState(false)
-  const [passwordLoading, setPasswordLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [newPassword, setNewPassword] = useState("")
-  const { toast } = useToast()
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false)
+  const [profile, setProfile] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    address: {
+      street: "",
+      city: "",
+      state: "",
+      postalCode: "",
+      country: "India"
+    }
+  })
 
-  // Mock user data - replace with actual session data
-  const user = {
-    name: "John Doe",
-    email: "john@example.com",
-    phone: "+91 98765 43210",
+  useEffect(() => {
+    if (user) {
+      fetchProfile()
+      checkNotificationStatus()
+    }
+  }, [user])
+
+  const fetchProfile = async () => {
+    try {
+      const response = await fetch("/api/user/profile")
+      if (response.ok) {
+        const data = await response.json()
+        setProfile(data.profile)
+      }
+    } catch (error) {
+      console.error("Failed to fetch profile:", error)
+    }
   }
 
-  const passwordRequirements = [
-    { label: "At least 8 characters", valid: newPassword.length >= 8 },
-    { label: "Contains uppercase letter", valid: /[A-Z]/.test(newPassword) },
-    { label: "Contains lowercase letter", valid: /[a-z]/.test(newPassword) },
-    { label: "Contains number", valid: /[0-9]/.test(newPassword) },
-  ]
+  const checkNotificationStatus = () => {
+    setNotificationsEnabled(Notification.permission === 'granted')
+  }
 
-  const isPasswordValid = newPassword === "" || passwordRequirements.every((r) => r.valid)
-
-  const handleProfileUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const updateProfile = async () => {
     setLoading(true)
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    toast({
-      title: "Profile Updated",
-      description: "Your profile has been successfully updated.",
-    })
-    setLoading(false)
+    try {
+      const response = await fetch("/api/user/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(profile)
+      })
+      
+      if (response.ok) {
+        alert("Profile updated successfully!")
+        refreshUser()
+      }
+    } catch (error) {
+      console.error("Failed to update profile:", error)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handlePasswordChange = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!isPasswordValid) return
-
-    setPasswordLoading(true)
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    toast({
-      title: "Password Changed",
-      description: "Your password has been successfully updated.",
-    })
-    setPasswordLoading(false)
-    setNewPassword("")
+  const enableNotifications = async () => {
+    const notificationService = NotificationService.getInstance()
+    await notificationService.init()
+    
+    const granted = await notificationService.requestPermission()
+    if (granted && user) {
+      await notificationService.subscribe(user.id)
+      setNotificationsEnabled(true)
+      alert("Notifications enabled!")
+    }
   }
+
+  const handleChange = (field: string, value: any) => {
+    if (field.includes('.')) {
+      const [parent, child] = field.split('.')
+      setProfile(prev => ({
+        ...prev,
+        [parent]: { ...prev[parent as keyof typeof prev], [child]: value }
+      }))
+    } else {
+      setProfile(prev => ({ ...prev, [field]: value }))
+    }
+  }
+
+  if (!user) return <div>Loading...</div>
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Profile</h1>
-        <p className="mt-1 text-muted-foreground">Manage your account settings</p>
+        <h1 className="text-3xl font-bold">Profile Settings</h1>
+        <p className="mt-1 text-muted-foreground">
+          Manage your account information and preferences
+        </p>
       </div>
 
-      {/* Profile Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Personal Information</CardTitle>
-          <CardDescription>Update your personal details</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleProfileUpdate} className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input id="name" name="name" defaultValue={user.name} className="pl-10" placeholder="Your name" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    defaultValue={user.email}
-                    className="pl-10"
-                    placeholder="your@email.com"
-                    disabled
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">Email cannot be changed</p>
-              </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Personal Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="h-5 w-5" />
+              Personal Information
+            </CardTitle>
+            <CardDescription>Update your basic details</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Name</Label>
+              <Input
+                value={profile.name}
+                onChange={(e) => handleChange("name", e.target.value)}
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  defaultValue={user.phone}
-                  className="pl-10"
-                  placeholder="+91 98765 43210"
-                />
-              </div>
+              <Label>Email</Label>
+              <Input
+                value={profile.email}
+                onChange={(e) => handleChange("email", e.target.value)}
+                type="email"
+              />
             </div>
-            <Button type="submit" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save Changes"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+            <div className="space-y-2">
+              <Label>Phone</Label>
+              <Input
+                value={profile.phone}
+                onChange={(e) => handleChange("phone", e.target.value)}
+                type="tel"
+              />
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* Change Password */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Change Password</CardTitle>
-          <CardDescription>Update your account password</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handlePasswordChange} className="space-y-6">
+        {/* Address Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <MapPin className="h-5 w-5" />
+              Delivery Address
+            </CardTitle>
+            <CardDescription>For prize delivery</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="currentPassword">Current Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Label>Street Address</Label>
+              <Textarea
+                value={profile.address.street}
+                onChange={(e) => handleChange("address.street", e.target.value)}
+                rows={2}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>City</Label>
                 <Input
-                  id="currentPassword"
-                  name="currentPassword"
-                  type="password"
-                  className="pl-10"
-                  placeholder="Enter current password"
-                  required
+                  value={profile.address.city}
+                  onChange={(e) => handleChange("address.city", e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>State</Label>
+                <Input
+                  value={profile.address.state}
+                  onChange={(e) => handleChange("address.state", e.target.value)}
                 />
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="newPassword">New Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Postal Code</Label>
                 <Input
-                  id="newPassword"
-                  name="newPassword"
-                  type={showPassword ? "text" : "password"}
-                  className="pl-10 pr-10"
-                  placeholder="Enter new password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
+                  value={profile.address.postalCode}
+                  onChange={(e) => handleChange("address.postalCode", e.target.value)}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
               </div>
-              {newPassword && (
-                <ul className="mt-2 space-y-1">
-                  {passwordRequirements.map((req) => (
-                    <li key={req.label} className="flex items-center gap-2 text-sm">
-                      {req.valid ? (
-                        <Check className="h-3 w-3 text-primary" />
-                      ) : (
-                        <X className="h-3 w-3 text-destructive" />
-                      )}
-                      <span className={req.valid ? "text-primary" : "text-muted-foreground"}>{req.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div className="space-y-2">
+                <Label>Country</Label>
+                <Input
+                  value={profile.address.country}
+                  onChange={(e) => handleChange("address.country", e.target.value)}
+                />
+              </div>
             </div>
-            <Button type="submit" disabled={passwordLoading || !isPasswordValid}>
-              {passwordLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                "Update Password"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* Danger Zone */}
-      <Card className="border-destructive/50">
-        <CardHeader>
-          <CardTitle className="text-destructive">Danger Zone</CardTitle>
-          <CardDescription>Irreversible account actions</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium">Delete Account</p>
-              <p className="text-sm text-muted-foreground">Permanently delete your account and all associated data</p>
+      {/* Notifications & Security */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5" />
+              Notifications
+            </CardTitle>
+            <CardDescription>Manage your notification preferences</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">Push Notifications</p>
+                <p className="text-sm text-muted-foreground">
+                  Get notified about draws and wins
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant={notificationsEnabled ? "default" : "secondary"}>
+                  {notificationsEnabled ? "Enabled" : "Disabled"}
+                </Badge>
+                {!notificationsEnabled && (
+                  <Button size="sm" onClick={enableNotifications}>
+                    Enable
+                  </Button>
+                )}
+              </div>
             </div>
-            <Button variant="destructive">Delete Account</Button>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5" />
+              Account Security
+            </CardTitle>
+            <CardDescription>Account status and security</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Account Status</span>
+              <Badge variant="secondary" className="bg-green-100 text-green-800">
+                Active
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Email Verified</span>
+              <Badge variant="secondary" className="bg-green-100 text-green-800">
+                Verified
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Member Since</span>
+              <span className="text-sm text-muted-foreground">
+                {new Date().toLocaleDateString()}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="flex justify-end">
+        <Button onClick={updateProfile} disabled={loading}>
+          {loading ? "Saving..." : "Save Changes"}
+        </Button>
+      </div>
     </div>
   )
 }

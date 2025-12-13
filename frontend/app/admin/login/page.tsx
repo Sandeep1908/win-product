@@ -26,7 +26,7 @@ export default function AdminLoginPage() {
     const password = formData.get("password") as string
 
     try {
-      const res = await fetch("/api/admin/auth/login", {
+      const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
           title: "Welcome!",
           description: "Admin login successful.",
         })
-        router.push("/admin/dashboard")
+        router.push("/admin")
         router.refresh()
       } else {
         throw new Error(data.error || "Invalid credentials")

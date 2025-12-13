@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
-import { Trophy, Menu, LayoutDashboard, Ticket, Gift, User, LogOut, Home } from "lucide-react"
+import { Trophy, Menu, LayoutDashboard, Ticket, Gift, User, Users, LogOut, Home } from "lucide-react"
 
 interface DashboardHeaderProps {
   user: {
@@ -18,6 +18,7 @@ interface DashboardHeaderProps {
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "My Tickets", href: "/dashboard/tickets", icon: Ticket },
+  { name: "Referrals", href: "/dashboard/referrals", icon: Users },
   { name: "My Winnings", href: "/dashboard/winnings", icon: Gift },
   { name: "Profile", href: "/dashboard/profile", icon: User },
 ]

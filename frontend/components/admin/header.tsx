@@ -21,8 +21,6 @@ const navigation = [
   { name: "Raffles", href: "/admin/raffles", icon: Gift },
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Winners", href: "/admin/winners", icon: Trophy },
-  { name: "Reports", href: "/admin/reports", icon: FileText },
-  { name: "Settings", href: "/admin/settings", icon: Settings },
 ]
 
 export function AdminHeader({ admin }: AdminHeaderProps) {
@@ -81,12 +79,19 @@ export function AdminHeader({ admin }: AdminHeaderProps) {
                   <p className="truncate text-xs text-muted-foreground capitalize">{admin.role}</p>
                 </div>
               </div>
-              <form action="/api/admin/auth/logout" method="POST">
-                <Button variant="outline" size="sm" type="submit" className="w-full bg-transparent">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Logout
-                </Button>
-              </form>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="w-full bg-transparent"
+                onClick={async () => {
+                  await fetch('/api/admin/logout', { method: 'POST' })
+                  window.location.href = '/admin/login'
+                }}
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </Button>
+
             </div>
           </div>
         </SheetContent>

@@ -1,219 +1,271 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, UserPlus, Target, Activity } from "lucide-react"
+"use client"
 
-async function getAnalytics() {
-  // Mock data - replace with actual API calls
-  return {
-    totalLeads: 1250,
-    convertedLeads: 845,
-    conversionRate: 67.6,
-    leadsBySource: {
-      quiz: 450,
-      newsletter: 320,
-      contest_entry: 280,
-      referral: 150,
-      organic: 50,
-    },
-    topPerformers: [
-      { metric: "Highest Engagement", value: "Quiz Completions", score: 89 },
-      { metric: "Best Source", value: "Referrals", score: 85 },
-      { metric: "Top Interest", value: "Tech Gadgets", score: 92 },
-    ],
-    weeklyGrowth: 12.5,
-  }
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { formatCurrency, formatDate } from "@/lib/utils"
+import { TrendingUp, Calendar, Trophy, Users, DollarSign, Activity } from "lucide-react"
+
+interface Analytics {
+  totalRaffles: number
+  activeRaffles: number
+  completedRaffles: number
+  upcomingRaffles: number
+  totalRevenue: number
+  totalUsers: number
+  totalTicketsSold: number
+  recentActivity: Array<{
+    type: 'raffle_created' | 'ticket_purchased' | 'winner_drawn'
+    message: string
+    timestamp: string
+  }>
+  rafflesByStatus: Array<{
+    _id: string
+    title: string
+    status: string
+    drawDate: string
+    soldTickets: number
+    totalTickets: number
+    revenue: number
+  }>
 }
 
-export default async function AnalyticsPage() {
-  const analytics = await getAnalytics()
+export default function AnalyticsPage() {
+  const [analytics, setAnalytics] = useState<Analytics | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  const sourceColors: Record<string, string> = {
-    quiz: "bg-blue-500",
-    newsletter: "bg-green-500",
-    contest_entry: "bg-purple-500",
-    referral: "bg-orange-500",
-    organic: "bg-pink-500",
+  useEffect(() => {
+    fetchAnalytics()
+  }, [])
+
+  const fetchAnalytics = async () => {
+    try {
+      const response = await fetch("/api/admin/analytics")
+      if (response.ok) {
+        const data = await response.json()
+        setAnalytics(data)
+      }
+    } catch (error) {
+      console.error("Failed to fetch analytics:", error)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const maxLeads = Math.max(...Object.values(analytics.leadsBySource))
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <div className="animate-pulse">
+          <div className="h-8 bg-muted rounded w-64 mb-2" />
+          <div className="h-4 bg-muted rounded w-96" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-4">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="h-32 bg-muted animate-pulse rounded-lg" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (!analytics) return <div>Failed to load analytics</div>
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active": return "bg-green-100 text-green-800"
+      case "completed": return "bg-blue-100 text-blue-800"
+      case "draft": return "bg-yellow-100 text-yellow-800"
+      default: return "bg-gray-100 text-gray-800"
+    }
+  }
+
+  const upcomingRaffles = analytics.rafflesByStatus.filter(r => 
+    r.status === 'active' && new Date(r.drawDate) > new Date()
+  )
+  
+  const overdueRaffles = analytics.rafflesByStatus.filter(r => 
+    r.status === 'active' && new Date(r.drawDate) < new Date()
+  )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Analytics & Insights</h1>
-        <p className="text-muted-foreground">Track lead generation and user engagement metrics</p>
+        <h1 className="text-3xl font-bold">Analytics & Tracking</h1>
+        <p className="mt-1 text-muted-foreground">
+          Monitor raffle performance and upcoming events
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {/* Stats Grid */}
+      <div className="grid gap-4 md:grid-cols-4">
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              Total Leads
-            </CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{analytics.totalLeads.toLocaleString()}</div>
-            <p className="text-xs text-green-600 mt-1">+{analytics.weeklyGrowth}% this week</p>
+            <div className="text-2xl font-bold">{formatCurrency(analytics.totalRevenue)}</div>
+            <p className="text-xs text-muted-foreground">
+              From {analytics.totalTicketsSold} tickets sold
+            </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <UserPlus className="w-4 h-4" />
-              Converted Leads
-            </CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Raffles</CardTitle>
+            <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{analytics.convertedLeads.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Registered users</p>
+            <div className="text-2xl font-bold">{analytics.activeRaffles}</div>
+            <p className="text-xs text-muted-foreground">
+              {upcomingRaffles.length} upcoming draws
+            </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Target className="w-4 h-4" />
-              Conversion Rate
-            </CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{analytics.conversionRate}%</div>
-            <p className="text-xs text-green-600 mt-1">Above industry avg</p>
+            <div className="text-2xl font-bold">{analytics.totalUsers}</div>
+            <p className="text-xs text-muted-foreground">
+              Registered participants
+            </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Activity className="w-4 h-4" />
-              Engagement Score
-            </CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Completed</CardTitle>
+            <Trophy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">8.4/10</div>
-            <p className="text-xs text-muted-foreground mt-1">Average user score</p>
+            <div className="text-2xl font-bold">{analytics.completedRaffles}</div>
+            <p className="text-xs text-muted-foreground">
+              Raffles with winners
+            </p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Upcoming Raffles */}
         <Card>
           <CardHeader>
-            <CardTitle>Leads by Source</CardTitle>
-            <CardDescription>Where your leads are coming from</CardDescription>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Upcoming Draws ({upcomingRaffles.length})
+            </CardTitle>
+            <CardDescription>
+              Raffles scheduled for future draws
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {Object.entries(analytics.leadsBySource).map(([source, count]) => (
-              <div key={source} className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="capitalize font-medium">{source.replace("_", " ")}</span>
-                  <span className="text-muted-foreground">{count} leads</span>
-                </div>
-                <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${sourceColors[source]} transition-all`}
-                    style={{ width: `${(count / maxLeads) * 100}%` }}
-                  />
-                </div>
+          <CardContent>
+            {upcomingRaffles.length === 0 ? (
+              <p className="text-center text-muted-foreground py-4">
+                No upcoming draws scheduled
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {upcomingRaffles.slice(0, 5).map((raffle) => (
+                  <div key={raffle._id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <h4 className="font-medium">{raffle.title}</h4>
+                      <p className="text-sm text-muted-foreground">
+                        Draw: {formatDate(raffle.drawDate)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-medium">
+                        {raffle.soldTickets}/{raffle.totalTickets}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatCurrency(raffle.revenue)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </CardContent>
         </Card>
 
+        {/* Overdue Raffles */}
         <Card>
           <CardHeader>
-            <CardTitle>Top Performing Metrics</CardTitle>
-            <CardDescription>Your best performing areas</CardDescription>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-red-500" />
+              Overdue Draws ({overdueRaffles.length})
+            </CardTitle>
+            <CardDescription>
+              Active raffles past their draw date
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {analytics.topPerformers.map((performer, index) => (
-              <div key={index} className="flex items-center gap-4 p-3 border rounded-lg">
-                <div className="flex-1">
-                  <p className="text-sm font-medium">{performer.metric}</p>
-                  <p className="text-xs text-muted-foreground">{performer.value}</p>
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold text-primary">{performer.score}</div>
-                  <p className="text-xs text-muted-foreground">Score</p>
-                </div>
+          <CardContent>
+            {overdueRaffles.length === 0 ? (
+              <p className="text-center text-muted-foreground py-4">
+                No overdue raffles
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {overdueRaffles.map((raffle) => (
+                  <div key={raffle._id} className="flex items-center justify-between p-3 border rounded-lg border-red-200 bg-red-50">
+                    <div>
+                      <h4 className="font-medium">{raffle.title}</h4>
+                      <p className="text-sm text-red-600">
+                        Overdue: {formatDate(raffle.drawDate)}
+                      </p>
+                    </div>
+                    <Badge variant="destructive">
+                      Action Required
+                    </Badge>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </CardContent>
         </Card>
       </div>
 
+      {/* All Raffles Status */}
       <Card>
         <CardHeader>
-          <CardTitle>Lead Generation Funnel</CardTitle>
-          <CardDescription>Track the user journey from lead to conversion</CardDescription>
+          <CardTitle>All Raffles Status</CardTitle>
+          <CardDescription>
+            Complete overview of all raffles by status
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {[
-              { stage: "Visitors", count: 5000, percentage: 100 },
-              { stage: "Quiz Takers", count: 1250, percentage: 25 },
-              { stage: "Registered Users", count: 845, percentage: 16.9 },
-              { stage: "Premium Members", count: 125, percentage: 2.5 },
-            ].map((stage, index) => (
-              <div key={index} className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium">{stage.stage}</span>
-                  <span className="text-muted-foreground">
-                    {stage.count.toLocaleString()} ({stage.percentage}%)
-                  </span>
-                </div>
-                <div className="h-8 bg-secondary rounded-lg overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-primary to-primary/60 flex items-center px-3 text-xs font-medium text-primary-foreground transition-all"
-                    style={{ width: `${stage.percentage}%` }}
-                  >
-                    {stage.percentage >= 10 && `${stage.percentage}%`}
+          <div className="space-y-3">
+            {analytics.rafflesByStatus.map((raffle) => (
+              <div key={raffle._id} className="flex items-center justify-between p-3 border rounded-lg">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-1">
+                    <h4 className="font-medium">{raffle.title}</h4>
+                    <Badge className={getStatusColor(raffle.status)}>
+                      {raffle.status}
+                    </Badge>
                   </div>
+                  <p className="text-sm text-muted-foreground">
+                    Draw: {formatDate(raffle.drawDate)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-medium">
+                    {raffle.soldTickets}/{raffle.totalTickets} tickets
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {formatCurrency(raffle.revenue)} revenue
+                  </p>
                 </div>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Export Leads</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">Download lead data for email marketing campaigns</p>
-            <button className="w-full px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 text-sm font-medium">
-              Export to CSV
-            </button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Marketing Insights</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">View detailed campaign performance metrics</p>
-            <button className="w-full px-4 py-2 bg-secondary hover:bg-secondary/80 rounded-lg text-sm font-medium">
-              View Report
-            </button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">A/B Testing</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">Test and optimize conversion strategies</p>
-            <button className="w-full px-4 py-2 bg-secondary hover:bg-secondary/80 rounded-lg text-sm font-medium">
-              Create Test
-            </button>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   )
 }

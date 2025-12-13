@@ -23,9 +23,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 })
     }
 
-    if (!user.verified) {
-      return NextResponse.json({ error: "Please verify your email before logging in" }, { status: 401 })
-    }
+    // Email verification disabled for now
+    // if (!user.verified) {
+    //   return NextResponse.json({ error: "Please verify your email before logging in" }, { status: 401 })
+    // }
 
     await setSession({
       id: user._id.toString(),

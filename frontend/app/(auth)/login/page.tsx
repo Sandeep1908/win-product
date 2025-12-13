@@ -2,21 +2,31 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { Loader2, Eye, EyeOff } from "lucide-react"
+import { useUser } from "@/contexts/user-context"
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { toast } = useToast()
+  const { login, user } = useUser()
+  const redirect = searchParams.get('redirect') || '/dashboard'
+
+  useEffect(() => {
+    if (user) {
+      router.push(redirect)
+    }
+  }, [user, router, redirect])
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -27,24 +37,13 @@ export default function LoginPage() {
     const password = formData.get("password") as string
 
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      await login(email, password)
+      toast({
+        title: "Welcome back!",
+        description: "You've successfully logged in.",
       })
-
-      const data = await res.json()
-
-      if (res.ok) {
-        toast({
-          title: "Welcome back!",
-          description: "You've successfully logged in.",
-        })
-        router.push("/dashboard")
-        router.refresh()
-      } else {
-        throw new Error(data.error || "Invalid credentials")
-      }
+      router.push(redirect)
+      router.refresh()
     } catch (error) {
       toast({
         title: "Login Failed",

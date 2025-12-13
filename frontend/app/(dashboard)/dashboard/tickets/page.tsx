@@ -1,147 +1,265 @@
+"use client"
+
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { formatDate } from "@/lib/utils"
-import { Ticket } from "lucide-react"
+import { formatDate, formatCurrency } from "@/lib/utils"
+import { Ticket, Trophy, Search, Calendar, Filter } from "lucide-react"
+import Link from "next/link"
 
-// Mock data - replace with actual API calls
-const tickets = [
-  {
-    _id: "1",
-    raffleName: "iPhone 15 Pro Max Giveaway",
-    ticketNumber: "IPH5-A3X7-K9M2-001",
-    purchasedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    drawDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    price: 99,
-  },
-  {
-    _id: "2",
-    raffleName: "iPhone 15 Pro Max Giveaway",
-    ticketNumber: "IPH5-A3X7-K9M2-002",
-    purchasedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    drawDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    price: 99,
-  },
-  {
-    _id: "3",
-    raffleName: "MacBook Pro M3 Raffle",
-    ticketNumber: "MBP3-B2Y6-L8N3-042",
-    purchasedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    drawDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    price: 199,
-  },
-  {
-    _id: "4",
-    raffleName: "PlayStation 5 Bundle",
-    ticketNumber: "PS5B-C1Z5-M7P4-018",
-    purchasedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    drawDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "lost",
-    price: 49,
-  },
-  {
-    _id: "5",
-    raffleName: "Apple Watch Series 9",
-    ticketNumber: "AWS9-D4W8-N6Q5-007",
-    purchasedAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-    drawDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "lost",
-    price: 79,
-  },
-]
+interface TicketData {
+  _id: string
+  ticketNumber: string
+  raffleId: {
+    _id: string
+    title: string
+    prize: string
+    drawDate: string
+    status: string
+    ticketPrice: number
+  }
+  status: "active" | "won" | "lost"
+  entryMethod: "quiz" | "alternative"
+  purchasedAt: string
+}
 
 export default function TicketsPage() {
-  const activeTickets = tickets.filter((t) => t.status === "active")
-  const pastTickets = tickets.filter((t) => t.status !== "active")
+  const [tickets, setTickets] = useState<TicketData[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [filterStatus, setFilterStatus] = useState<"all" | "active" | "won" | "lost">("all")
+
+  useEffect(() => {
+    fetchTickets()
+  }, [])
+
+  const fetchTickets = async () => {
+    try {
+      const response = await fetch("/api/tickets/my-tickets")
+      if (response.ok) {
+        const data = await response.json()
+        setTickets(data.tickets || [])
+      }
+    } catch (error) {
+      console.error("Failed to fetch tickets:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const filteredTickets = tickets.filter(ticket => {
+    const matchesSearch = ticket.raffleId.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         ticket.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesFilter = filterStatus === "all" || ticket.status === filterStatus
+    return matchesSearch && matchesFilter
+  })
+
+  const activeTickets = tickets.filter(t => t.status === "active")
+  const wonTickets = tickets.filter(t => t.status === "won")
+  const totalSpent = tickets.reduce((sum, ticket) => {
+    return sum + (ticket.entryMethod === "alternative" ? ticket.raffleId.ticketPrice : 0)
+  }, 0)
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active": return "bg-blue-100 text-blue-800"
+      case "won": return "bg-green-100 text-green-800"
+      case "lost": return "bg-gray-100 text-gray-800"
+      default: return "bg-gray-100 text-gray-800"
+    }
+  }
+
+  const getEntryMethodBadge = (method: string) => {
+    return method === "quiz" ? (
+      <Badge variant="secondary" className="bg-green-100 text-green-800">
+        Free Entry
+      </Badge>
+    ) : (
+      <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+        Paid Entry
+      </Badge>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <div className="animate-pulse">
+          <div className="h-8 bg-muted rounded w-64 mb-2" />
+          <div className="h-4 bg-muted rounded w-96" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="h-32 bg-muted animate-pulse rounded-lg" />
+          ))}
+        </div>
+        <div className="h-96 bg-muted animate-pulse rounded-lg" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold">My Tickets</h1>
-        <p className="mt-1 text-muted-foreground">View and manage all your raffle tickets</p>
+        <p className="mt-1 text-muted-foreground">
+          Track all your raffle entries and winnings
+        </p>
       </div>
 
-      <Tabs defaultValue="active">
-        <TabsList>
-          <TabsTrigger value="active">Active ({activeTickets.length})</TabsTrigger>
-          <TabsTrigger value="past">Past ({pastTickets.length})</TabsTrigger>
-        </TabsList>
+      {/* Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
+            <Ticket className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{tickets.length}</div>
+            <p className="text-xs text-muted-foreground">
+              {activeTickets.length} active entries
+            </p>
+          </CardContent>
+        </Card>
 
-        <TabsContent value="active" className="mt-6">
-          {activeTickets.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {activeTickets.map((ticket) => (
-                <Card key={ticket._id}>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                        <Ticket className="h-5 w-5 text-primary" />
-                      </div>
-                      <Badge className="bg-primary/10 text-primary hover:bg-primary/20">Active</Badge>
-                    </div>
-                    <CardTitle className="mt-3 text-lg">{ticket.raffleName}</CardTitle>
-                    <CardDescription>Draw: {formatDate(ticket.drawDate)}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 rounded-lg bg-secondary p-3">
-                      <p className="text-xs text-muted-foreground">Ticket Number</p>
-                      <p className="font-mono text-sm font-medium">{ticket.ticketNumber}</p>
-                    </div>
-                    <p className="mt-3 text-sm text-muted-foreground">Purchased: {formatDate(ticket.purchasedAt)}</p>
-                  </CardContent>
-                </Card>
-              ))}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Winnings</CardTitle>
+            <Trophy className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{wonTickets.length}</div>
+            <p className="text-xs text-muted-foreground">
+              Prizes won so far
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(totalSpent)}</div>
+            <p className="text-xs text-muted-foreground">
+              On paid entries
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Search and Filter */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="Search tickets or raffles..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant={filterStatus === "all" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterStatus("all")}
+          >
+            All
+          </Button>
+          <Button
+            variant={filterStatus === "active" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterStatus("active")}
+          >
+            Active
+          </Button>
+          <Button
+            variant={filterStatus === "won" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterStatus("won")}
+          >
+            Won
+          </Button>
+          <Button
+            variant={filterStatus === "lost" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilterStatus("lost")}
+          >
+            Lost
+          </Button>
+        </div>
+      </div>
+
+      {/* Tickets List */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Your Tickets ({filteredTickets.length})</CardTitle>
+          <CardDescription>
+            All your raffle entries with current status
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {filteredTickets.length === 0 ? (
+            <div className="text-center py-12">
+              <Ticket className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">No tickets found</h3>
+              <p className="text-muted-foreground mb-4">
+                {searchTerm || filterStatus !== "all" 
+                  ? "Try adjusting your search or filter criteria"
+                  : "Start entering raffles to see your tickets here"
+                }
+              </p>
+              {!searchTerm && filterStatus === "all" && (
+                <Button asChild>
+                  <Link href="/raffles">Browse Raffles</Link>
+                </Button>
+              )}
             </div>
           ) : (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <Ticket className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-4 font-semibold">No active tickets</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Browse raffles to purchase tickets</p>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="past" className="mt-6">
-          {pastTickets.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {pastTickets.map((ticket) => (
-                <Card key={ticket._id} className="opacity-75">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
-                        <Ticket className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                      <Badge variant="secondary">{ticket.status === "won" ? "Won" : "Not Won"}</Badge>
+            <div className="space-y-4">
+              {filteredTickets.map((ticket) => (
+                <div
+                  key={ticket._id}
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="font-medium">{ticket.raffleId.title}</h3>
+                      <Badge className={getStatusColor(ticket.status)}>
+                        {ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}
+                      </Badge>
+                      {getEntryMethodBadge(ticket.entryMethod)}
                     </div>
-                    <CardTitle className="mt-3 text-lg">{ticket.raffleName}</CardTitle>
-                    <CardDescription>Drew: {formatDate(ticket.drawDate)}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 rounded-lg bg-secondary p-3">
-                      <p className="text-xs text-muted-foreground">Ticket Number</p>
-                      <p className="font-mono text-sm font-medium">{ticket.ticketNumber}</p>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      <span>Ticket: {ticket.ticketNumber}</span>
+                      <span>Prize: {ticket.raffleId.prize}</span>
+                      <span>Draw: {formatDate(ticket.raffleId.drawDate)}</span>
+                      <span>Entered: {formatDate(ticket.purchasedAt)}</span>
                     </div>
-                    <p className="mt-3 text-sm text-muted-foreground">Purchased: {formatDate(ticket.purchasedAt)}</p>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {ticket.entryMethod === "alternative" && (
+                      <span className="text-sm font-medium">
+                        {formatCurrency(ticket.raffleId.ticketPrice)}
+                      </span>
+                    )}
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/raffles/${ticket.raffleId._id}`}>
+                        View Raffle
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
               ))}
             </div>
-          ) : (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <Ticket className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-4 font-semibold">No past tickets</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Your completed raffle entries will appear here</p>
-              </CardContent>
-            </Card>
           )}
-        </TabsContent>
-      </Tabs>
+        </CardContent>
+      </Card>
     </div>
   )
 }

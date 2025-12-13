@@ -9,10 +9,8 @@ import {
   Gift,
   Users,
   Trophy,
-  Building2,
-  Mail,
-  MessageSquare,
-  BarChart3,
+  TrendingUp,
+  Settings,
   LogOut,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -28,12 +26,10 @@ interface AdminSidebarProps {
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { name: "Raffles", href: "/admin/raffles", icon: Gift },
-  { name: "Users", href: "/admin/users", icon: Users },
+  { name: "Analytics", href: "/admin/analytics", icon: TrendingUp },
   { name: "Winners", href: "/admin/winners", icon: Trophy },
-  { name: "Sponsors", href: "/admin/sponsors", icon: Building2 },
-  { name: "Subscribers", href: "/admin/subscribers", icon: Mail },
-  { name: "Contacts", href: "/admin/contacts", icon: MessageSquare },
-  { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
+  { name: "Users", href: "/admin/users", icon: Users },
+  { name: "Tools", href: "/admin/tools", icon: Settings },
 ]
 
 export function AdminSidebar({ admin }: AdminSidebarProps) {
@@ -86,12 +82,18 @@ export function AdminSidebar({ admin }: AdminSidebarProps) {
               <p className="truncate text-xs text-muted-foreground capitalize">{admin.role}</p>
             </div>
           </div>
-          <form action="/api/admin/logout" method="POST">
-            <Button variant="outline" size="sm" type="submit" className="w-full bg-transparent">
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </Button>
-          </form>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="w-full bg-transparent"
+            onClick={async () => {
+              await fetch('/api/admin/logout', { method: 'POST' })
+              window.location.href = '/admin/login'
+            }}
+          >
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </Button>
         </div>
       </div>
     </aside>

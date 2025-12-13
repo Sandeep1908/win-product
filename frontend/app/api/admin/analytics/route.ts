@@ -1,65 +1,65 @@
 import { NextResponse } from "next/server"
-import { dbConnect } from "@/lib/db"
-import { Lead } from "@/models/lead"
-import { verifyAdminToken } from "@/lib/admin-auth"
+import { connectDB } from "@/lib/db"
+import { Raffle } from "@/models/raffle"
+import { User } from "@/models/user"
+import { Ticket } from "@/models/ticket"
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    const user = await verifyAdminToken(request)
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    await dbConnect()
-
-    const totalLeads = await Lead.countDocuments()
-    const convertedLeads = await Lead.countDocuments({ convertedToUser: true })
-
-    const leadsBySource = await Lead.aggregate([
-      {
-        $group: {
-          _id: "$source",
-          count: { $sum: 1 },
-        },
-      },
-    ])
-
-    const avgEngagementScore = await Lead.aggregate([
-      {
-        $group: {
-          _id: null,
-          avgScore: { $avg: "$engagementScore" },
-        },
-      },
-    ])
-
-    const weekAgo = new Date()
-    weekAgo.setDate(weekAgo.getDate() - 7)
-    const recentLeads = await Lead.countDocuments({ createdAt: { $gte: weekAgo } })
-    const previousWeekStart = new Date(weekAgo)
-    previousWeekStart.setDate(previousWeekStart.getDate() - 7)
-    const previousWeekLeads = await Lead.countDocuments({
-      createdAt: { $gte: previousWeekStart, $lt: weekAgo },
-    })
-
-    const weeklyGrowth = previousWeekLeads > 0 ? ((recentLeads - previousWeekLeads) / previousWeekLeads) * 100 : 0
+    await connectDB()
+    
+    // Get all raffles with stats
+    const raffles = await Raffle.find().sort({ createdAt: -1 })
+    const users = await User.countDocuments({ role: "user" })
+    const tickets = await Ticket.find().populate('raffleId', 'ticketPrice')
+    
+    // Calculate stats
+    const totalRaffles = raffles.length
+    const activeRaffles = raffles.filter(r => r.status === 'active').length
+    const completedRaffles = raffles.filter(r => r.status === 'completed').length
+    const upcomingRaffles = raffles.filter(r => 
+      r.status === 'active' && new Date(r.drawDate) > new Date()
+    ).length
+    
+    const totalTicketsSold = tickets.length
+    const totalRevenue = tickets.reduce((sum, ticket) => {
+      return sum + (ticket.raffleId?.ticketPrice || 0)
+    }, 0)
+    
+    // Get raffles with detailed stats
+    const rafflesWithStats = await Promise.all(
+      raffles.map(async (raffle) => {
+        const soldTickets = await Ticket.countDocuments({ 
+          raffleId: raffle._id, 
+          status: { $in: ["active", "won"] } 
+        })
+        
+        const revenue = soldTickets * raffle.ticketPrice
+        
+        return {
+          _id: raffle._id.toString(),
+          title: raffle.title,
+          status: raffle.status,
+          drawDate: raffle.drawDate.toISOString(),
+          soldTickets,
+          totalTickets: raffle.totalTickets,
+          revenue
+        }
+      })
+    )
 
     return NextResponse.json({
-      totalLeads,
-      convertedLeads,
-      conversionRate: totalLeads > 0 ? (convertedLeads / totalLeads) * 100 : 0,
-      leadsBySource: leadsBySource.reduce(
-        (acc, item) => {
-          acc[item._id] = item.count
-          return acc
-        },
-        {} as Record<string, number>,
-      ),
-      avgEngagementScore: avgEngagementScore[0]?.avgScore || 0,
-      weeklyGrowth: Math.round(weeklyGrowth * 10) / 10,
+      totalRaffles,
+      activeRaffles,
+      completedRaffles,
+      upcomingRaffles,
+      totalRevenue,
+      totalUsers: users,
+      totalTicketsSold,
+      rafflesByStatus: rafflesWithStats
     })
   } catch (error) {
-    console.error("[v0] Analytics fetch error:", error)
+    console.error("Failed to fetch analytics:", error)
     return NextResponse.json({ error: "Failed to fetch analytics" }, { status: 500 })
   }
 }

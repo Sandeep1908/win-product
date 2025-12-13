@@ -1,79 +1,75 @@
 import { NextResponse } from "next/server"
-import dbConnect from "@/lib/db"
-import Raffle from "@/models/raffle"
-import { verifyAdminToken } from "@/lib/admin-auth"
-import { cookies } from "next/headers"
+import { connectDB } from "@/lib/db"
+import { Raffle } from "@/models/raffle"
+import { Ticket } from "@/models/ticket"
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("admin-token")?.value
-
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    console.log('GET raffle API called with ID:', params.id)
+    await connectDB()
+    
+    // Validate ObjectId format
+    if (!params.id.match(/^[0-9a-fA-F]{24}$/)) {
+      console.log('Invalid ObjectId format:', params.id)
+      return NextResponse.json({ error: "Invalid raffle ID format" }, { status: 400 })
     }
-
-    await dbConnect()
-    const { id } = await params
-    const raffle = await Raffle.findById(id)
-
+    
+    const raffle = await Raffle.findById(params.id)
+    console.log('Found raffle:', raffle ? 'Yes' : 'No')
     if (!raffle) {
       return NextResponse.json({ error: "Raffle not found" }, { status: 404 })
     }
 
-    return NextResponse.json({ raffle })
+    const tickets = await Ticket.find({ raffleId: params.id }).populate('userId', 'name email')
+    const soldTickets = tickets.filter(t => ['active', 'won'].includes(t.status)).length
+    const revenue = soldTickets * raffle.ticketPrice
+
+    return NextResponse.json({
+      raffle: {
+        ...raffle.toObject(),
+        soldTickets,
+        revenue,
+        tickets
+      }
+    })
   } catch (error) {
-    console.error("Get raffle error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    console.error("Failed to fetch raffle:", error)
+    return NextResponse.json({ error: "Failed to fetch raffle" }, { status: 500 })
   }
 }
 
-export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(request: Request, { params }: { params: { id: string } }) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("admin-token")?.value
-
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    await dbConnect()
-    const { id } = await params
-    const body = await request.json()
-
-    const raffle = await Raffle.findByIdAndUpdate(id, body, { new: true })
-
+    await connectDB()
+    const data = await request.json()
+    
+    const raffle = await Raffle.findByIdAndUpdate(
+      params.id,
+      { ...data, drawDate: new Date(data.drawDate) },
+      { new: true }
+    )
+    
     if (!raffle) {
       return NextResponse.json({ error: "Raffle not found" }, { status: 404 })
     }
 
-    return NextResponse.json({ raffle })
+    return NextResponse.json({ success: true, raffle })
   } catch (error) {
-    console.error("Update raffle error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    console.error("Failed to update raffle:", error)
+    return NextResponse.json({ error: "Failed to update raffle" }, { status: 500 })
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("admin-token")?.value
-
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    await dbConnect()
-    const { id } = await params
-    const raffle = await Raffle.findByIdAndDelete(id)
-
-    if (!raffle) {
-      return NextResponse.json({ error: "Raffle not found" }, { status: 404 })
-    }
+    await connectDB()
+    
+    await Raffle.findByIdAndDelete(params.id)
+    await Ticket.deleteMany({ raffleId: params.id })
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Delete raffle error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    console.error("Failed to delete raffle:", error)
+    return NextResponse.json({ error: "Failed to delete raffle" }, { status: 500 })
   }
 }

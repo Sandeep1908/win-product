@@ -1,25 +1,55 @@
+"use client"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Gift, Users, Ticket, DollarSign, TrendingUp, Activity } from "lucide-react"
+import { useState, useEffect } from "react"
 
-// Mock stats - replace with actual API calls
-const stats = {
-  totalRaffles: 24,
-  activeRaffles: 6,
-  totalUsers: 10542,
-  totalTicketsSold: 45832,
-  totalRevenue: 4583200,
-  winnersThisMonth: 8,
+interface Stats {
+  totalRaffles: number
+  activeRaffles: number
+  totalUsers: number
+  totalTicketsSold: number
+  totalRevenue: number
+  winnersThisMonth: number
 }
 
-const recentActivity = [
-  { type: "ticket", message: "Rahul S. purchased 3 tickets for iPhone 15 Pro Max", time: "2 mins ago" },
-  { type: "user", message: "New user registration: priya.m@example.com", time: "5 mins ago" },
-  { type: "raffle", message: "MacBook Pro M3 raffle reached 50% sold", time: "12 mins ago" },
-  { type: "winner", message: "Winner selected for Apple Watch Series 9 raffle", time: "1 hour ago" },
-  { type: "ticket", message: "Amit K. purchased 5 tickets for PlayStation 5 Bundle", time: "2 hours ago" },
-]
-
 export default function AdminDashboardPage() {
+  const [stats, setStats] = useState<Stats>({
+    totalRaffles: 0,
+    activeRaffles: 0,
+    totalUsers: 0,
+    totalTicketsSold: 0,
+    totalRevenue: 0,
+    winnersThisMonth: 0,
+  })
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchStats()
+  }, [])
+
+  const fetchStats = async () => {
+    try {
+      const res = await fetch('/api/admin/stats')
+      const data = await res.json()
+      setStats(data)
+    } catch (error) {
+      console.error('Failed to fetch stats:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const recentActivity = [
+    { type: "ticket", message: "User purchased tickets", time: "2 mins ago" },
+    { type: "user", message: "New user registration", time: "5 mins ago" },
+    { type: "raffle", message: "Raffle reached milestone", time: "12 mins ago" },
+    { type: "winner", message: "Winner selected", time: "1 hour ago" },
+  ]
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>
+  }
   return (
     <div className="space-y-8">
       <div>

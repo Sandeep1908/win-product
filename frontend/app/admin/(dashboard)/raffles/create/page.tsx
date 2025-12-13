@@ -1,98 +1,103 @@
 "use client"
 
-import type React from "react"
-
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
-import { useToast } from "@/hooks/use-toast"
-import { ArrowLeft, Loader2 } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
+import Link from "next/link"
 
 export default function CreateRafflePage() {
-  const [loading, setLoading] = useState(false)
-  const [featured, setFeatured] = useState(false)
   const router = useRouter()
-  const { toast } = useToast()
+  const [loading, setLoading] = useState(false)
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    prize: "",
+    prizeImage: "",
+    ticketPrice: 99,
+    totalTickets: 1000,
+    drawDate: "",
+    featured: false,
+    requiresQuiz: true
+  })
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
 
-    const formData = new FormData(e.currentTarget)
-
     try {
-      const res = await fetch("/api/admin/raffles", {
+      const response = await fetch("/api/admin/raffles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: formData.get("title"),
-          description: formData.get("description"),
-          prize: formData.get("prize"),
-          prizeImage: formData.get("prizeImage"),
-          ticketPrice: Number.parseFloat(formData.get("ticketPrice") as string),
-          totalTickets: Number.parseInt(formData.get("totalTickets") as string),
-          drawDate: formData.get("drawDate"),
-          featured,
-        }),
+          ...formData,
+          status: "active",
+          soldTickets: 0
+        })
       })
 
-      const data = await res.json()
-
-      if (res.ok) {
-        toast({
-          title: "Raffle Created!",
-          description: "The raffle has been created successfully.",
-        })
+      if (response.ok) {
         router.push("/admin/raffles")
       } else {
-        throw new Error(data.error || "Failed to create raffle")
+        alert("Failed to create raffle")
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Something went wrong",
-        variant: "destructive",
-      })
+      console.error("Create raffle error:", error)
+      alert("Failed to create raffle")
     } finally {
       setLoading(false)
     }
   }
 
+  const handleChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }))
+  }
+
   return (
     <div className="space-y-8">
-      <div>
-        <Link
-          href="/admin/raffles"
-          className="mb-4 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Raffles
-        </Link>
-        <h1 className="text-3xl font-bold">Create Raffle</h1>
-        <p className="mt-1 text-muted-foreground">Set up a new raffle for your users</p>
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" asChild>
+          <Link href="/admin/raffles">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
+        <div>
+          <h1 className="text-3xl font-bold">Create New Raffle</h1>
+          <p className="text-muted-foreground">Add a new raffle to the platform</p>
+        </div>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Raffle Details</CardTitle>
-          <CardDescription>Enter the details for the new raffle</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="title">Title</Label>
-                <Input id="title" name="title" placeholder="iPhone 15 Pro Max Giveaway" required />
+                <Input
+                  id="title"
+                  value={formData.title}
+                  onChange={(e) => handleChange("title", e.target.value)}
+                  placeholder="iPhone 15 Pro Max Giveaway"
+                  required
+                />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="prize">Prize Name</Label>
-                <Input id="prize" name="prize" placeholder="iPhone 15 Pro Max 256GB" required />
+                <Label htmlFor="prize">Prize</Label>
+                <Input
+                  id="prize"
+                  value={formData.prize}
+                  onChange={(e) => handleChange("prize", e.target.value)}
+                  placeholder="iPhone 15 Pro Max 256GB"
+                  required
+                />
               </div>
             </div>
 
@@ -100,54 +105,93 @@ export default function CreateRafflePage() {
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
-                name="description"
-                placeholder="Describe the prize and raffle details..."
-                rows={4}
+                value={formData.description}
+                onChange={(e) => handleChange("description", e.target.value)}
+                placeholder="Win the latest iPhone 15 Pro Max..."
+                rows={3}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="prizeImage">Prize Image URL</Label>
+                <Input
+                  id="prizeImage"
+                  value={formData.prizeImage}
+                  onChange={(e) => handleChange("prizeImage", e.target.value)}
+                  placeholder="/iphone-15-pro-max.png"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ticketPrice">Ticket Price (₹)</Label>
+                <Input
+                  id="ticketPrice"
+                  type="number"
+                  value={formData.ticketPrice}
+                  onChange={(e) => handleChange("ticketPrice", parseInt(e.target.value))}
+                  min="0"
+                  placeholder="99"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="totalTickets">Total Tickets</Label>
+              <Input
+                id="totalTickets"
+                type="number"
+                value={formData.totalTickets}
+                onChange={(e) => handleChange("totalTickets", parseInt(e.target.value))}
+                min="1"
                 required
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="prizeImage">Prize Image URL</Label>
+              <Label htmlFor="drawDate">Draw Date</Label>
               <Input
-                id="prizeImage"
-                name="prizeImage"
-                type="url"
-                placeholder="https://example.com/image.jpg"
+                id="drawDate"
+                type="datetime-local"
+                value={formData.drawDate}
+                onChange={(e) => handleChange("drawDate", e.target.value)}
                 required
               />
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-3">
+            <div className="flex items-center justify-between">
               <div className="space-y-2">
-                <Label htmlFor="ticketPrice">Ticket Price (INR)</Label>
-                <Input id="ticketPrice" name="ticketPrice" type="number" min="1" placeholder="99" required />
+                <Label>Featured Raffle</Label>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={formData.featured}
+                    onCheckedChange={(checked) => handleChange("featured", checked)}
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    Show on homepage
+                  </span>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="totalTickets">Total Tickets</Label>
-                <Input id="totalTickets" name="totalTickets" type="number" min="1" placeholder="1000" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="drawDate">Draw Date</Label>
-                <Input id="drawDate" name="drawDate" type="datetime-local" required />
-              </div>
-            </div>
 
-            <div className="flex items-center gap-3">
-              <Switch id="featured" checked={featured} onCheckedChange={setFeatured} />
-              <Label htmlFor="featured">Featured Raffle</Label>
+              <div className="space-y-2">
+                <Label>Requires Quiz</Label>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={formData.requiresQuiz}
+                    onCheckedChange={(checked) => handleChange("requiresQuiz", checked)}
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    Free entry via quiz
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="flex gap-4">
               <Button type="submit" disabled={loading}>
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating...
-                  </>
-                ) : (
-                  "Create Raffle"
-                )}
+                {loading ? "Creating..." : "Create Raffle"}
               </Button>
               <Button type="button" variant="outline" asChild>
                 <Link href="/admin/raffles">Cancel</Link>

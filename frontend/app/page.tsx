@@ -6,45 +6,20 @@ import { RaffleCard } from "@/components/raffles/raffle-card"
 import { Trophy, Shield, Users, Sparkles, ArrowRight } from "lucide-react"
 import { getSession } from "@/lib/auth"
 
-// Mock data for demo - replace with actual API call
-const featuredRaffles = [
-  {
-    _id: "1",
-    title: "iPhone 15 Pro Max Giveaway",
-    prize: "iPhone 15 Pro Max 256GB",
-    prizeImage: "/iphone-15-pro-max.png",
-    ticketPrice: 99,
-    totalTickets: 1000,
-    soldTickets: 756,
-    drawDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    featured: true,
-  },
-  {
-    _id: "2",
-    title: "MacBook Pro M3 Raffle",
-    prize: 'MacBook Pro 14" M3 Pro',
-    prizeImage: "/macbook-pro-laptop-computer.jpg",
-    ticketPrice: 199,
-    totalTickets: 500,
-    soldTickets: 312,
-    drawDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    featured: true,
-  },
-  {
-    _id: "3",
-    title: "PlayStation 5 Bundle",
-    prize: "PS5 + 5 Games Bundle",
-    prizeImage: "/playstation-5-gaming-console.jpg",
-    ticketPrice: 49,
-    totalTickets: 2000,
-    soldTickets: 1543,
-    drawDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    featured: false,
-  },
-]
+async function getFeaturedRaffles() {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/raffles?featured=true&limit=3`, {
+      cache: 'no-store'
+    })
+    if (response.ok) {
+      const data = await response.json()
+      return data.raffles || []
+    }
+  } catch (error) {
+    console.error('Failed to fetch raffles:', error)
+  }
+  return []
+}
 
 const features = [
   {
@@ -71,6 +46,7 @@ const features = [
 
 export default async function HomePage() {
   const session = await getSession()
+  const featuredRaffles = await getFeaturedRaffles()
 
   return (
     <div className="flex min-h-screen flex-col">

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server"
-import { dbConnect } from "@/lib/db"
+import { connectDB } from "@/lib/db"
 import { Quiz } from "@/models/quiz"
 
-export async function GET(request: Request, { params }: { params: { raffleId: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ raffleId: string }> }) {
   try {
-    await dbConnect()
-    const quiz = await Quiz.findOne({ raffleId: params.raffleId })
+    await connectDB()
+    const { raffleId } = await params
+    const quiz = await Quiz.findOne({ raffleId })
 
     if (!quiz) {
       return NextResponse.json({ error: "Quiz not found" }, { status: 404 })

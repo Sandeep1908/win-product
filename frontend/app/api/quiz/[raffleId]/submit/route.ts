@@ -1,28 +1,29 @@
 import { NextResponse } from "next/server"
-import { dbConnect } from "@/lib/db"
+import { connectDB } from "@/lib/db"
 import { Quiz } from "@/models/quiz"
 import { QuizAttempt } from "@/models/quiz-attempt"
 import { Ticket } from "@/models/ticket"
 import { Raffle } from "@/models/raffle"
 import { Lead } from "@/models/lead"
-import { verifyToken } from "@/lib/auth"
+import { getSession } from "@/lib/auth"
 
-export async function POST(request: Request, { params }: { params: { raffleId: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ raffleId: string }> }) {
   try {
-    const user = await verifyToken(request)
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    const session = await getSession()
+    if (!session) {
+      return NextResponse.json({ error: "Please login to take the quiz" }, { status: 401 })
     }
 
     const { answers } = await request.json()
-    await dbConnect()
+    await connectDB()
+    const { raffleId } = await params
 
-    const quiz = await Quiz.findOne({ raffleId: params.raffleId })
+    const quiz = await Quiz.findOne({ raffleId })
     if (!quiz) {
       return NextResponse.json({ error: "Quiz not found" }, { status: 404 })
     }
 
-    const raffle = await Raffle.findById(params.raffleId)
+    const raffle = await Raffle.findById(raffleId)
     if (!raffle) {
       return NextResponse.json({ error: "Raffle not found" }, { status: 404 })
     }
@@ -40,9 +41,9 @@ export async function POST(request: Request, { params }: { params: { raffleId: s
 
     // Create quiz attempt
     const attempt = await QuizAttempt.create({
-      userId: user.userId,
+      userId: session.id,
       quizId: quiz._id,
-      raffleId: params.raffleId,
+      raffleId,
       answers,
       score,
       passed,
@@ -53,20 +54,21 @@ export async function POST(request: Request, { params }: { params: { raffleId: s
       const ticketNumber = `${raffle.soldTickets + 1}`.padStart(6, "0")
 
       await Ticket.create({
-        userId: user.userId,
-        raffleId: params.raffleId,
+        userId: session.id,
+        raffleId,
         ticketNumber,
         quizAttemptId: attempt._id,
         entryMethod: "quiz",
+        status: "active"
       })
 
-      await Raffle.findByIdAndUpdate(params.raffleId, {
+      await Raffle.findByIdAndUpdate(raffleId, {
         $inc: { soldTickets: 1 },
       })
 
       // Track as lead
       await Lead.findOneAndUpdate(
-        { userId: user.userId },
+        { userId: session.id },
         {
           $set: {
             lastActivity: new Date(),

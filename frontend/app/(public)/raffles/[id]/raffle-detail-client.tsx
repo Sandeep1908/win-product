@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { CountdownTimer } from "@/components/raffles/countdown-timer"
 import { BuyTicketModal } from "@/components/raffles/buy-ticket-modal"
+import { SocialShare } from "@/components/raffles/social-share"
 import { formatCurrency, calculateProgress, formatDate } from "@/lib/utils"
 import { ArrowLeft, Calendar, Ticket, Users, Shield } from "lucide-react"
 
@@ -25,6 +26,7 @@ interface RaffleDetailClientProps {
     drawDate: string
     status: string
     featured?: boolean
+    requiresQuiz: boolean
   }
   user?: {
     name: string
@@ -38,6 +40,7 @@ export function RaffleDetailClient({ raffle, user }: RaffleDetailClientProps) {
   const isEnded = new Date(raffle.drawDate) < new Date()
   const ticketsRemaining = raffle.totalTickets - raffle.soldTickets
 
+  console.log('--------rafflee',raffle)
   return (
     <div className="py-8 lg:py-12">
       <div className="mx-auto max-w-7xl px-4 lg:px-8">
@@ -147,16 +150,23 @@ export function RaffleDetailClient({ raffle, user }: RaffleDetailClientProps) {
               )}
             </div>
 
-            {/* Trust Badge */}
-            <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-              <Shield className="h-4 w-4 text-primary" />
-              Secure payment via Razorpay. Verified random winner selection.
+            {/* Social Share */}
+            <div className="mt-6 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Shield className="h-4 w-4 text-primary" />
+                Secure payment via Razorpay. Verified random winner selection.
+              </div>
+              <SocialShare 
+                raffleId={raffle._id} 
+                title={raffle.title} 
+                prize={raffle.prize} 
+              />
             </div>
           </div>
         </div>
       </div>
 
-      <BuyTicketModal open={buyModalOpen} onOpenChange={setBuyModalOpen} raffle={raffle} user={user} />
+      <BuyTicketModal open={buyModalOpen} onOpenChange={setBuyModalOpen} raffle={raffle} />
     </div>
   )
 }

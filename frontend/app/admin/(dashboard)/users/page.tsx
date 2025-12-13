@@ -1,51 +1,46 @@
+"use client"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/utils"
 import { MoreHorizontal, Mail, CheckCircle, XCircle } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useState, useEffect } from "react"
 
-// Mock data - replace with actual API calls
-const users = [
-  {
-    _id: "1",
-    name: "Rahul Sharma",
-    email: "rahul.s@example.com",
-    verified: true,
-    ticketCount: 15,
-    totalSpent: 1485,
-    createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    _id: "2",
-    name: "Priya Mehta",
-    email: "priya.m@example.com",
-    verified: true,
-    ticketCount: 8,
-    totalSpent: 792,
-    createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    _id: "3",
-    name: "Amit Kumar",
-    email: "amit.k@example.com",
-    verified: false,
-    ticketCount: 0,
-    totalSpent: 0,
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    _id: "4",
-    name: "Sneha Reddy",
-    email: "sneha.r@example.com",
-    verified: true,
-    ticketCount: 23,
-    totalSpent: 2277,
-    createdAt: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-]
+interface User {
+  _id: string
+  name: string
+  email: string
+  verified: boolean
+  ticketCount: number
+  totalSpent: number
+  createdAt: string
+}
 
 export default function AdminUsersPage() {
+  const [users, setUsers] = useState<User[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchUsers()
+  }, [])
+
+  const fetchUsers = async () => {
+    try {
+      const res = await fetch('/api/admin/users')
+      const data = await res.json()
+      setUsers(data.users || [])
+    } catch (error) {
+      console.error('Failed to fetch users:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>
+  }
   return (
     <div className="space-y-8">
       <div>

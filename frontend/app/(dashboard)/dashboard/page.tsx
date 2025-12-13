@@ -1,56 +1,87 @@
+"use client"
+
 import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { getSession } from "@/lib/auth"
 import { Ticket, Trophy, TrendingUp, ArrowRight, Crown, Zap } from "lucide-react"
+import { useState, useEffect } from "react"
 
-// Mock data - replace with actual API calls
-const dashboardStats = {
-  totalTickets: 15,
-  activeRaffles: 4,
-  totalWinnings: 0,
-  isPremium: false,
+interface DashboardStats {
+  totalTickets: number
+  activeRaffles: number
+  totalWinnings: number
+  isPremium: boolean
+  recentTickets: Array<{
+    _id: string
+    raffleName: string
+    ticketNumber: string
+    purchasedAt: string
+    status: string
+    entryMethod: string
+  }>
 }
 
-const recentTickets = [
-  {
-    _id: "1",
-    raffleName: "iPhone 15 Pro Max Giveaway",
-    ticketNumber: "IPH5-A3X7-K9M2-001",
-    purchasedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    entryMethod: "quiz",
-  },
-  {
-    _id: "2",
-    raffleName: "MacBook Pro M3 Raffle",
-    ticketNumber: "MBP3-B2Y6-L8N3-042",
-    purchasedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "active",
-    entryMethod: "quiz",
-  },
-  {
-    _id: "3",
-    raffleName: "PlayStation 5 Bundle",
-    ticketNumber: "PS5B-C1Z5-M7P4-018",
-    purchasedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    status: "drawn",
-    entryMethod: "quiz",
-  },
-]
+export default function DashboardPage() {
+  const [stats, setStats] = useState<DashboardStats>({
+    totalTickets: 0,
+    activeRaffles: 0,
+    totalWinnings: 0,
+    isPremium: false,
+    recentTickets: []
+  })
+  const [loading, setLoading] = useState(true)
+  const [userName, setUserName] = useState('User')
 
-export default async function DashboardPage() {
-  const session = await getSession()
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      const [statsRes, userRes] = await Promise.all([
+        fetch('/api/dashboard/stats'),
+        fetch('/api/auth/me')
+      ])
+      
+      if (statsRes.ok) {
+        const statsData = await statsRes.json()
+        setStats(statsData)
+      }
+      
+      if (userRes.ok) {
+        const userData = await userRes.json()
+        setUserName(userData.user?.name?.split(' ')[0] || 'User')
+      }
+    } catch (error) {
+      console.error('Failed to fetch dashboard data:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <div className="animate-pulse">
+          <div className="h-8 bg-muted rounded w-64 mb-2" />
+          <div className="h-4 bg-muted rounded w-96" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1,2,3].map(i => <div key={i} className="h-32 bg-muted animate-pulse rounded-lg" />)}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Welcome back, {session?.name?.split(" ")[0]}!</h1>
+        <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
         <p className="mt-1 text-muted-foreground">Here's an overview of your contest activity</p>
       </div>
 
-      {!dashboardStats.isPremium && (
+      {!stats.isPremium && (
         <Card className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground border-0">
           <CardContent className="flex flex-col md:flex-row items-center justify-between gap-4 p-6">
             <div className="flex items-center gap-4">
@@ -77,7 +108,7 @@ export default async function DashboardPage() {
               <Ticket className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{dashboardStats.totalTickets}</p>
+              <p className="text-2xl font-bold">{stats.totalTickets}</p>
               <p className="text-sm text-muted-foreground">Total Entries</p>
             </div>
           </CardContent>
@@ -88,7 +119,7 @@ export default async function DashboardPage() {
               <TrendingUp className="h-6 w-6 text-accent" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{dashboardStats.activeRaffles}</p>
+              <p className="text-2xl font-bold">{stats.activeRaffles}</p>
               <p className="text-sm text-muted-foreground">Active Contests</p>
             </div>
           </CardContent>
@@ -99,7 +130,7 @@ export default async function DashboardPage() {
               <Trophy className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{dashboardStats.totalWinnings}</p>
+              <p className="text-2xl font-bold">{stats.totalWinnings}</p>
               <p className="text-sm text-muted-foreground">Prizes Won</p>
             </div>
           </CardContent>
@@ -122,7 +153,7 @@ export default async function DashboardPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {recentTickets.map((ticket) => (
+            {stats.recentTickets.map((ticket) => (
               <div key={ticket._id} className="flex items-center justify-between rounded-lg border border-border p-4">
                 <div>
                   <p className="font-medium">{ticket.raffleName}</p>

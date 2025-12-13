@@ -6,6 +6,7 @@ export interface IRaffle extends Document {
   description: string
   prize: string
   prizeImage: string
+  ticketPrice: number
   totalTickets: number
   soldTickets: number
   drawDate: Date
@@ -26,6 +27,7 @@ const RaffleSchema = new Schema<IRaffle>(
     description: { type: String, required: true },
     prize: { type: String, required: true },
     prizeImage: { type: String, required: true },
+    ticketPrice: { type: Number, required: true, min: 0, default: 99 },
     totalTickets: { type: Number, required: true, min: 1 },
     soldTickets: { type: Number, default: 0 },
     drawDate: { type: Date, required: true },

@@ -11,15 +11,28 @@ export async function GET() {
     }
 
     await connectDB()
-    const user = await User.findById(session.id).select("-password -verificationToken -resetPasswordToken")
-
+    const user = await User.findById(session.id)
+    
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
-    return NextResponse.json({ user })
+    return NextResponse.json({
+      profile: {
+        name: user.name,
+        email: user.email,
+        phone: user.phone || "",
+        address: user.address || {
+          street: "",
+          city: "",
+          state: "",
+          postalCode: "",
+          country: "India"
+        }
+      }
+    })
   } catch (error) {
-    console.error("Profile fetch error:", error)
+    console.error("Failed to fetch profile:", error)
     return NextResponse.json({ error: "Failed to fetch profile" }, { status: 500 })
   }
 }
@@ -31,20 +44,18 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { name, phone } = await request.json()
-
+    const data = await request.json()
     await connectDB()
-    const user = await User.findByIdAndUpdate(session.id, { name, phone }, { new: true }).select(
-      "-password -verificationToken -resetPasswordToken",
-    )
 
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 })
-    }
+    await User.findByIdAndUpdate(session.id, {
+      name: data.name,
+      phone: data.phone,
+      address: data.address
+    })
 
-    return NextResponse.json({ user, message: "Profile updated successfully" })
+    return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Profile update error:", error)
+    console.error("Failed to update profile:", error)
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 })
   }
 }

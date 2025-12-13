@@ -8,8 +8,13 @@ export interface ITicket extends Document {
   quizAttemptId?: mongoose.Types.ObjectId
   entryMethod: "quiz" | "alternative" | "premium"
   purchasedAt: Date
+  status: "active" | "won" | "lost"
   isWinner: boolean
   referredBy?: mongoose.Types.ObjectId
+  prizeStatus?: "pending" | "contacted" | "shipped" | "delivered"
+  contactNotes?: string
+  shippingAddress?: string
+  trackingNumber?: string
 }
 
 const TicketSchema = new Schema<ITicket>(
@@ -20,8 +25,13 @@ const TicketSchema = new Schema<ITicket>(
     quizAttemptId: { type: Schema.Types.ObjectId, ref: "QuizAttempt" },
     entryMethod: { type: String, enum: ["quiz", "alternative", "premium"], default: "quiz" },
     purchasedAt: { type: Date, default: Date.now },
+    status: { type: String, enum: ["active", "won", "lost"], default: "active" },
     isWinner: { type: Boolean, default: false },
     referredBy: { type: Schema.Types.ObjectId, ref: "User" },
+    prizeStatus: { type: String, enum: ["pending", "contacted", "shipped", "delivered"], default: "pending" },
+    contactNotes: { type: String },
+    shippingAddress: { type: String },
+    trackingNumber: { type: String },
   },
   { timestamps: true },
 )

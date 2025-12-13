@@ -10,11 +10,10 @@ export interface AdminPayload {
 export async function getAdminSession(): Promise<AdminPayload | null> {
   try {
     const cookieStore = await cookies()
-    const sessionData = cookieStore.get("admin-session")?.value
-    if (!sessionData) return null
+    const token = cookieStore.get("admin-token")?.value
+    if (!token) return null
 
-    const decoded = Buffer.from(sessionData, "base64").toString("utf-8")
-    return JSON.parse(decoded) as AdminPayload
+    return verifyAdminToken(token)
   } catch {
     return null
   }
@@ -38,7 +37,7 @@ export async function clearAdminSession(): Promise<void> {
   cookieStore.delete("admin-token")
 }
 
-export function createAdminToken(payload: AdminPayload): string {
+export function createAdminToken(payload: { adminId: string; email: string; role: string }): string {
   const data = JSON.stringify({ ...payload, exp: Date.now() + 24 * 60 * 60 * 1000 })
   return Buffer.from(data).toString("base64")
 }
@@ -47,7 +46,7 @@ export function verifyAdminToken(token: string): AdminPayload | null {
   try {
     const data = JSON.parse(Buffer.from(token, "base64").toString("utf-8"))
     if (data.exp < Date.now()) return null
-    return { id: data.id, email: data.email, name: data.name, role: data.role }
+    return { id: data.adminId, email: data.email, name: data.name || "Admin", role: data.role }
   } catch {
     return null
   }

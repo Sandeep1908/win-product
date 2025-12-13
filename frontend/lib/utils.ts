@@ -29,12 +29,16 @@ export function getTimeRemaining(endDate: string | Date): TimeRemaining {
   }
 }
 
-export function formatCurrency(amount: number, currency = "INR"): string {
+export function formatCurrency(amount: number | null | undefined, currency = "INR"): string {
+  const validAmount = Number(amount) || 0
+  if (isNaN(validAmount)) {
+    return "₹0"
+  }
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency,
     minimumFractionDigits: 0,
-  }).format(amount)
+  }).format(validAmount)
 }
 
 export function formatDate(date: string | Date): string {

@@ -1,48 +1,60 @@
 import { NextResponse } from "next/server"
-import dbConnect from "@/lib/db"
-import Raffle from "@/models/raffle"
-import { verifyAdminToken } from "@/lib/admin-auth"
-import { cookies } from "next/headers"
-
-export async function GET() {
-  try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("admin-token")?.value
-
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    await dbConnect()
-    const raffles = await Raffle.find().sort({ createdAt: -1 })
-    return NextResponse.json({ raffles })
-  } catch (error) {
-    console.error("Get raffles error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
-  }
-}
+import { connectDB } from "@/lib/db"
+import { Raffle } from "@/models/raffle"
+import { Ticket } from "@/models/ticket"
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("admin-token")?.value
-
-    if (!token || !verifyAdminToken(token)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    await dbConnect()
-    const body = await request.json()
-
-    const raffle = await Raffle.create({
-      ...body,
-      soldTickets: 0,
-      status: "upcoming",
+    await connectDB()
+    const data = await request.json()
+    
+    const raffle = new Raffle({
+      ...data,
+      drawDate: new Date(data.drawDate)
     })
-
-    return NextResponse.json({ raffle }, { status: 201 })
+    
+    await raffle.save()
+    
+    return NextResponse.json({ success: true, raffle })
   } catch (error) {
-    console.error("Create raffle error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    console.error("Failed to create raffle:", error)
+    return NextResponse.json({ error: "Failed to create raffle" }, { status: 500 })
+  }
+}
+
+export async function GET() {
+  try {
+    await connectDB()
+    
+    const raffles = await Raffle.find().sort({ createdAt: -1 })
+    
+    // Calculate sold tickets and revenue for each raffle
+    const rafflesWithStats = await Promise.all(
+      raffles.map(async (raffle) => {
+        const soldTickets = await Ticket.countDocuments({ 
+          raffleId: raffle._id, 
+          status: { $in: ["active", "won"] } 
+        })
+        
+        const revenue = soldTickets * raffle.ticketPrice
+        
+        return {
+          _id: raffle._id.toString(),
+          title: raffle.title,
+          prize: raffle.prize,
+          ticketPrice: raffle.ticketPrice,
+          totalTickets: raffle.totalTickets,
+          soldTickets,
+          drawDate: raffle.drawDate.toISOString(),
+          status: raffle.status,
+          revenue
+        }
+      })
+    )
+
+    return NextResponse.json({ raffles: rafflesWithStats })
+  } catch (error) {
+    console.error("Failed to fetch raffles:", error)
+    return NextResponse.json({ error: "Failed to fetch raffles" }, { status: 500 })
   }
 }

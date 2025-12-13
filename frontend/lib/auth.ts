@@ -56,3 +56,14 @@ export function verifySimpleToken(token: string): UserPayload | null {
     return null
   }
 }
+
+// JWT token verification (for API client compatibility)
+export function verifyToken(token: string): { userId: string } | null {
+  try {
+    const data = JSON.parse(Buffer.from(token, "base64").toString("utf-8"))
+    if (data.exp < Date.now()) return null
+    return { userId: data.id }
+  } catch {
+    return null
+  }
+}

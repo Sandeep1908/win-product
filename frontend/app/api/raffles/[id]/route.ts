@@ -4,11 +4,10 @@ import { Raffle } from "@/models/raffle"
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params
     await connectDB()
-
-    const raffle = await Raffle.findById(id).populate("winnerId", "name")
-
+    const { id } = await params
+    
+    const raffle = await Raffle.findById(id)
     if (!raffle) {
       return NextResponse.json({ error: "Raffle not found" }, { status: 404 })
     }
