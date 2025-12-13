@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { Trophy, LayoutDashboard, Ticket, Gift, User, LogOut, Home, Share2 } from "lucide-react"
+import { Trophy, LayoutDashboard, Ticket, Gift, User, LogOut, Home, Share2, Award } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 interface DashboardSidebarProps {
@@ -17,6 +17,7 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "My Tickets", href: "/dashboard/tickets", icon: Ticket },
   { name: "My Winnings", href: "/dashboard/winnings", icon: Gift },
+  { name: "Achievements", href: "/dashboard/achievements", icon: Award },
   { name: "Affiliate", href: "/dashboard/affiliate", icon: Share2 },
   { name: "Profile", href: "/dashboard/profile", icon: User },
 ]

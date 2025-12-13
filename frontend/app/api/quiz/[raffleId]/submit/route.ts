@@ -30,6 +30,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ raf
 
     // Calculate score
     let correctAnswers = 0
+    const answerDetails = answers.map((answer: number, index: number) => ({
+      questionIndex: index,
+      selectedAnswer: answer
+    }))
+    
     quiz.questions.forEach((question, index) => {
       if (answers[index] === question.correctAnswer) {
         correctAnswers++
@@ -44,9 +49,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ raf
       userId: session.id,
       quizId: quiz._id,
       raffleId,
-      answers,
+      answers: answerDetails,
       score,
       passed,
+      timeSpent: 0,
+      ipAddress: request.headers.get('x-forwarded-for') || 'unknown',
+      userAgent: request.headers.get('user-agent') || 'unknown'
     })
 
     // If passed, create free ticket entry
@@ -65,6 +73,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ raf
       await Raffle.findByIdAndUpdate(raffleId, {
         $inc: { soldTickets: 1 },
       })
+
+      // Update gamification stats
+      const { UserLevel } = await import('@/models/user-achievement')
+      const { addXP, checkAchievement } = await import('@/lib/gamification')
+      
+      await UserLevel.findOneAndUpdate(
+        { userId: session.id },
+        { $inc: { totalQuizzesPassed: 1 } },
+        { upsert: true }
+      )
+      
+      await addXP(session.id, 25, 'Quiz passed')
+      await checkAchievement(session.id, 'FIRST_TICKET')
+      
+      const userLevel = await UserLevel.findOne({ userId: session.id })
+      if (userLevel?.totalQuizzesPassed >= 10) {
+        await checkAchievement(session.id, 'QUIZ_MASTER')
+      }
 
       // Track as lead
       await Lead.findOneAndUpdate(

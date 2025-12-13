@@ -10,8 +10,11 @@ import {
   Users,
   Trophy,
   TrendingUp,
+  FileText,
   Settings,
   LogOut,
+  HelpCircle,
+  Play,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -26,7 +29,10 @@ interface AdminSidebarProps {
 const navigation = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { name: "Raffles", href: "/admin/raffles", icon: Gift },
+  { name: "Live Draws", href: "/admin/live-draws", icon: Play },
+  { name: "Quizzes", href: "/admin/quizzes", icon: HelpCircle },
   { name: "Analytics", href: "/admin/analytics", icon: TrendingUp },
+  { name: "Reports", href: "/admin/reports", icon: FileText },
   { name: "Winners", href: "/admin/winners", icon: Trophy },
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Tools", href: "/admin/tools", icon: Settings },

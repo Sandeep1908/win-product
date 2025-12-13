@@ -6,10 +6,19 @@ import { Ticket } from "@/models/ticket"
 import { User } from "@/models/user"
 import { getSession } from "@/lib/auth"
 import { verifyPaymentSignature, generateTicketNumber } from "@/lib/razorpay"
+import { paymentRateLimit } from "@/lib/rate-limit"
 // Email disabled
 
 export async function POST(request: Request) {
   try {
+    // Rate limiting
+    const rateLimitResult = paymentRateLimit(request as any)
+    if (!rateLimitResult.success) {
+      return NextResponse.json({ 
+        error: "Too many payment attempts. Please try again later." 
+      }, { status: 429 })
+    }
+
     const session = await getSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
