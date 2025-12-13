@@ -200,7 +200,22 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {!stats.isPremium && (
+        {stats.isPremium ? (
+          <Card className="bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0">
+            <CardContent className="flex items-center justify-between p-6">
+              <div className="flex items-center gap-4">
+                <Crown className="w-10 h-10" />
+                <div>
+                  <h3 className="text-lg font-bold">Premium Active</h3>
+                  <p className="text-white/80 text-sm">Enjoying exclusive benefits</p>
+                </div>
+              </div>
+              <Button variant="secondary" asChild>
+                <Link href="/premium">Manage</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
           <Card className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground border-0">
             <CardContent className="flex items-center justify-between p-6">
               <div className="flex items-center gap-4">
