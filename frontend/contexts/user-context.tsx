@@ -32,10 +32,15 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     setHasFetched(true)
     
     try {
+      await new Promise(resolve => setTimeout(resolve, 100))
       const response = await fetch("/api/auth/me", { cache: 'no-store' })
       if (response.ok) {
         const userData = await response.json()
         setUser(userData.user)
+      } else if (response.status === 429) {
+        setHasFetched(false)
+        await new Promise(resolve => setTimeout(resolve, 2000))
+        return refreshUser()
       } else {
         setUser(null)
       }
