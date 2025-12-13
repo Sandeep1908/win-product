@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -92,13 +92,56 @@ const benefits = [
 
 export default function PremiumPage() {
   const [loading, setLoading] = useState<string | null>(null)
+  const [userPremium, setUserPremium] = useState<any>(null)
   const router = useRouter()
   const { user } = useUser()
   const { toast } = useToast()
 
+  useEffect(() => {
+    if (user) {
+      fetch('/api/auth/me')
+        .then(res => res.json())
+        .then(data => setUserPremium(data.user))
+    }
+  }, [user])
+
+  const getCurrentTierIndex = () => {
+    if (!userPremium?.isPremium) return -1
+    const tiers = ['basic', 'pro', 'elite']
+    return tiers.indexOf(userPremium.premiumTier)
+  }
+
+  const canUpgrade = (planId: string) => {
+    const currentIndex = getCurrentTierIndex()
+    const tiers = ['basic', 'pro', 'elite']
+    const planIndex = tiers.indexOf(planId)
+    return currentIndex < planIndex
+  }
+
+  const isCurrentPlan = (planId: string) => {
+    return userPremium?.isPremium && userPremium.premiumTier === planId
+  }
+
   const handleSubscribe = async (planId: string, price: number) => {
     if (!user) {
       router.push("/login")
+      return
+    }
+
+    if (isCurrentPlan(planId)) {
+      toast({
+        title: "Already Subscribed",
+        description: "You are already on this plan"
+      })
+      return
+    }
+
+    if (!canUpgrade(planId) && userPremium?.isPremium) {
+      toast({
+        title: "Cannot Downgrade",
+        description: "Please contact support to change your plan",
+        variant: "destructive"
+      })
       return
     }
 
@@ -175,17 +218,43 @@ export default function PremiumPage() {
     }
   }
 
+  const isExpired = userPremium?.premiumExpiresAt && new Date(userPremium.premiumExpiresAt) < new Date()
+  const isActive = userPremium?.isPremium && !isExpired
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       <div className="container mx-auto px-4 py-16 text-center">
         <Badge className="mb-4 bg-primary/10 text-primary">Premium Membership</Badge>
         <h1 className="text-4xl md:text-5xl font-bold mb-4">
-          Unlock Premium Benefits
+          {isActive ? "Manage Your Premium" : "Unlock Premium Benefits"}
         </h1>
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-          Get more tickets, better odds, and exclusive access to premium raffles
+          {isActive 
+            ? `You're on the ${userPremium.premiumTier.charAt(0).toUpperCase() + userPremium.premiumTier.slice(1)} plan`
+            : "Get more tickets, better odds, and exclusive access to premium raffles"}
         </p>
       </div>
+
+      {isActive && (
+        <div className="container mx-auto px-4 pb-8">
+          <Card className="max-w-2xl mx-auto border-primary">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold flex items-center gap-2">
+                    <Crown className="h-5 w-5 text-amber-500" />
+                    Current Plan: {userPremium.premiumTier.charAt(0).toUpperCase() + userPremium.premiumTier.slice(1)}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Expires on {new Date(userPremium.premiumExpiresAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <Badge className="bg-green-100 text-green-800">Active</Badge>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <div className="container mx-auto px-4 pb-16">
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
@@ -206,9 +275,14 @@ export default function PremiumPage() {
               key={plan.id}
               className={`relative ${plan.popular ? "border-primary shadow-lg scale-105" : ""}`}
             >
-              {plan.popular && (
+              {plan.popular && !isCurrentPlan(plan.id) && (
                 <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary">
                   Most Popular
+                </Badge>
+              )}
+              {isCurrentPlan(plan.id) && (
+                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-green-600">
+                  Current Plan
                 </Badge>
               )}
               <CardHeader>
@@ -234,9 +308,12 @@ export default function PremiumPage() {
                   className="w-full"
                   variant={plan.popular ? "default" : "outline"}
                   onClick={() => handleSubscribe(plan.id, plan.price)}
-                  disabled={loading === plan.id}
+                  disabled={loading === plan.id || isCurrentPlan(plan.id) || (!canUpgrade(plan.id) && isActive)}
                 >
-                  {loading === plan.id ? "Processing..." : "Subscribe Now"}
+                  {loading === plan.id ? "Processing..." : 
+                   isCurrentPlan(plan.id) ? "Current Plan" :
+                   !canUpgrade(plan.id) && isActive ? "Contact Support" :
+                   isActive ? "Upgrade" : "Subscribe Now"}
                 </Button>
               </CardContent>
             </Card>
