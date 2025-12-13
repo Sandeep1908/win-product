@@ -84,6 +84,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ raf
         { upsert: true }
       )
       
+      // Update social profile
+      const { UserProfile } = await import('@/models/social')
+      await UserProfile.findOneAndUpdate(
+        { userId: session.id },
+        { 
+          $inc: { totalTickets: 1 },
+          lastActive: new Date()
+        },
+        { upsert: true }
+      )
+      
       await addXP(session.id, 25, 'Quiz passed')
       await checkAchievement(session.id, 'FIRST_TICKET')
       

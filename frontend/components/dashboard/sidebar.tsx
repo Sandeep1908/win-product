@@ -18,7 +18,7 @@ const navigation = [
   { name: "My Tickets", href: "/dashboard/tickets", icon: Ticket },
   { name: "My Winnings", href: "/dashboard/winnings", icon: Gift },
   { name: "Achievements", href: "/dashboard/achievements", icon: Award },
-  { name: "Affiliate", href: "/dashboard/affiliate", icon: Share2 },
+  { name: "Social", href: "/dashboard/social", icon: Share2 },
   { name: "Profile", href: "/dashboard/profile", icon: User },
 ]
 
