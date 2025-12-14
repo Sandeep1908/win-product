@@ -69,15 +69,16 @@ export default function DashboardPage() {
       if (gamificationRes.ok) {
         const gamData = await gamificationRes.json()
         // Check if claimed today - compare dates only (ignore time)
-        if (gamData.lastLoginDate) {
+        if (!gamData.lastLoginDate) {
+          // Never claimed before
+          setRewardClaimed(false)
+        } else {
           const lastLogin = new Date(gamData.lastLoginDate)
           const today = new Date()
           today.setHours(0, 0, 0, 0)
           lastLogin.setHours(0, 0, 0, 0)
           const isSameDay = today.getTime() === lastLogin.getTime()
           setRewardClaimed(isSameDay)
-        } else {
-          setRewardClaimed(false)
         }
       }
     } catch (error) {
