@@ -43,7 +43,7 @@ const UserLevelSchema = new Schema<IUserLevel>(
     xp: { type: Number, default: 0 },
     xpToNext: { type: Number, default: 100 },
     streakDays: { type: Number, default: 0 },
-    lastLoginDate: { type: Date, default: Date.now },
+    lastLoginDate: { type: Date },
     totalTicketsPurchased: { type: Number, default: 0 },
     totalQuizzesPassed: { type: Number, default: 0 },
     totalWins: { type: Number, default: 0 },
