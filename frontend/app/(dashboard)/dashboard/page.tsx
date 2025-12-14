@@ -8,6 +8,7 @@ import { Ticket, Trophy, TrendingUp, ArrowRight, Crown, Zap, Shield, Gift } from
 import { useState, useEffect } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { WinnerNotification } from "@/components/notifications/winner-notification"
+import { RewardModal } from "@/components/gamification/reward-modal"
 
 interface DashboardStats {
   totalTickets: number
@@ -38,6 +39,8 @@ export default function DashboardPage() {
   const [claimingReward, setClaimingReward] = useState(false)
   const [rewardClaimed, setRewardClaimed] = useState(false)
   const [showWinner, setShowWinner] = useState(false)
+  const [showRewardModal, setShowRewardModal] = useState(false)
+  const [rewardData, setRewardData] = useState({ xpAwarded: 0, streakDays: 0, leveledUp: false, newLevel: 0 })
   const [winnerData, setWinnerData] = useState({ name: "", prize: "", raffleName: "" })
   const { toast } = useToast()
 
@@ -96,10 +99,13 @@ export default function DashboardPage() {
       
       if (res.ok) {
         setRewardClaimed(true)
-        toast({
-          title: "Reward Claimed!",
-          description: `You earned ${data.xpAwarded} XP! Streak: ${data.streakDays} days`
+        setRewardData({
+          xpAwarded: data.xpAwarded,
+          streakDays: data.streakDays,
+          leveledUp: data.leveledUp || false,
+          newLevel: data.newLevel || 0
         })
+        setShowRewardModal(true)
       } else {
         throw new Error(data.error || 'Failed to claim reward')
       }
@@ -164,6 +170,14 @@ export default function DashboardPage() {
 
   return (
     <>
+      <RewardModal
+        open={showRewardModal}
+        onClose={() => setShowRewardModal(false)}
+        xpAwarded={rewardData.xpAwarded}
+        streakDays={rewardData.streakDays}
+        leveledUp={rewardData.leveledUp}
+        newLevel={rewardData.newLevel}
+      />
       <WinnerNotification
         show={showWinner}
         winnerName={winnerData.name}
