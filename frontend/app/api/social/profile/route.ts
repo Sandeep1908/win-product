@@ -15,17 +15,24 @@ export async function GET() {
     
     let profile = await UserProfile.findOne({ userId: session.id })
     if (!profile) {
-      const userLevel = await UserLevel.findOne({ userId: session.id })
       profile = await UserProfile.create({
         userId: session.id,
-        displayName: session.name || 'User',
-        level: userLevel?.level || 1,
-        totalWins: userLevel?.totalWins || 0,
-        totalTickets: userLevel?.totalTicketsPurchased || 0
+        displayName: session.name || 'User'
       })
     }
     
-    return NextResponse.json({ profile })
+    // Get gamification stats from UserLevel
+    const userLevel = await UserLevel.findOne({ userId: session.id })
+    
+    return NextResponse.json({ 
+      profile,
+      stats: {
+        level: userLevel?.level || 1,
+        totalWins: userLevel?.totalWins || 0,
+        totalTickets: userLevel?.totalTicketsPurchased || 0,
+        achievements: userLevel?.badges || []
+      }
+    })
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 })
   }

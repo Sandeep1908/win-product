@@ -7,12 +7,8 @@ export interface IUserProfile extends Document {
   bio?: string
   avatar?: string
   isPublic: boolean
-  totalWins: number
-  totalTickets: number
   joinedAt: Date
   lastActive: Date
-  achievements: string[]
-  level: number
 }
 
 export interface IFriendship extends Document {
@@ -40,12 +36,8 @@ const UserProfileSchema = new Schema<IUserProfile>(
     bio: { type: String, maxlength: 500 },
     avatar: String,
     isPublic: { type: Boolean, default: true },
-    totalWins: { type: Number, default: 0 },
-    totalTickets: { type: Number, default: 0 },
     joinedAt: { type: Date, default: Date.now },
-    lastActive: { type: Date, default: Date.now },
-    achievements: [String],
-    level: { type: Number, default: 1 }
+    lastActive: { type: Date, default: Date.now }
   },
   { timestamps: true }
 )
@@ -75,7 +67,7 @@ const TestimonialSchema = new Schema<ITestimonial>(
 )
 
 UserProfileSchema.index({ userId: 1 })
-UserProfileSchema.index({ isPublic: 1, level: -1 })
+UserProfileSchema.index({ isPublic: 1 })
 FriendshipSchema.index({ requester: 1, recipient: 1 }, { unique: true })
 FriendshipSchema.index({ recipient: 1, status: 1 })
 TestimonialSchema.index({ isApproved: 1, isPublic: 1 })
