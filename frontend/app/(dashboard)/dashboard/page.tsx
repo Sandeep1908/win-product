@@ -68,11 +68,13 @@ export default function DashboardPage() {
 
       if (gamificationRes.ok) {
         const gamData = await gamificationRes.json()
-        // Check if claimed today
+        // Check if claimed today - compare dates only (ignore time)
         const lastLogin = new Date(gamData.lastLoginDate || 0)
         const today = new Date()
-        const daysDiff = Math.floor((today.getTime() - lastLogin.getTime()) / (1000 * 60 * 60 * 24))
-        setRewardClaimed(daysDiff === 0)
+        today.setHours(0, 0, 0, 0)
+        lastLogin.setHours(0, 0, 0, 0)
+        const isSameDay = today.getTime() === lastLogin.getTime()
+        setRewardClaimed(isSameDay)
       }
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error)

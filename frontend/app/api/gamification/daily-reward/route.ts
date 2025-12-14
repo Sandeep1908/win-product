@@ -18,11 +18,13 @@ export async function POST() {
       return NextResponse.json({ error: 'User level not found' }, { status: 404 })
     }
     
+    // Compare dates only (ignore time)
     const today = new Date()
-    const lastLogin = new Date(userLevel.lastLoginDate)
-    const daysDiff = Math.floor((today.getTime() - lastLogin.getTime()) / (1000 * 60 * 60 * 24))
+    today.setHours(0, 0, 0, 0)
+    const lastLogin = new Date(userLevel.lastLoginDate || 0)
+    lastLogin.setHours(0, 0, 0, 0)
     
-    if (daysDiff === 0) {
+    if (today.getTime() === lastLogin.getTime()) {
       return NextResponse.json({ error: 'Already claimed today' }, { status: 400 })
     }
     
