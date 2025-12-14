@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Users, Copy, Check, Gift, TrendingUp } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Users, Copy, Check, Gift, TrendingUp, Info } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 export default function ReferralsPage() {
@@ -18,6 +20,7 @@ export default function ReferralsPage() {
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [requesting, setRequesting] = useState(false)
+  const [showConfirmModal, setShowConfirmModal] = useState(false)
   const { toast } = useToast()
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export default function ReferralsPage() {
   }
 
   const handlePayout = async () => {
+    setShowConfirmModal(false)
     setRequesting(true)
     try {
       const res = await fetch("/api/referral/payout", {
@@ -104,6 +108,14 @@ export default function ReferralsPage() {
         <p className="text-muted-foreground">Invite friends and earn rewards</p>
       </div>
 
+      <Alert className="bg-blue-50 border-blue-200">
+        <Info className="h-4 w-4 text-blue-600" />
+        <AlertDescription className="text-blue-900">
+          <strong>Redemption Policy:</strong> You can redeem your earnings once you reach a minimum of ₹100. 
+          Payouts are processed within 3-5 business days after approval.
+        </AlertDescription>
+      </Alert>
+
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -147,7 +159,7 @@ export default function ReferralsPage() {
                 <h3 className="font-semibold text-green-900">Ready for Payout</h3>
                 <p className="text-sm text-green-700">You have ₹{stats.pendingEarnings} available to withdraw</p>
               </div>
-              <Button onClick={handlePayout} disabled={requesting}>
+              <Button onClick={() => setShowConfirmModal(true)} disabled={requesting}>
                 {requesting ? "Processing..." : "Request Payout"}
               </Button>
             </div>
@@ -195,6 +207,32 @@ export default function ReferralsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Payout Request</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to request a payout of ₹{stats.pendingEarnings}?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="space-y-2 text-sm">
+              <p><strong>Amount:</strong> ₹{stats.pendingEarnings}</p>
+              <p><strong>Processing Time:</strong> 3-5 business days</p>
+              <p><strong>Status:</strong> Will be pending admin approval</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowConfirmModal(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handlePayout} disabled={requesting}>
+              {requesting ? "Processing..." : "Confirm Request"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

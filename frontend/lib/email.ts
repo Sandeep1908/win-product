@@ -142,6 +142,22 @@ export const emailTemplates = {
       <hr style="margin: 20px 0; border: none; border-top: 1px solid #e5e7eb;">
       <p style="font-size: 12px; color: #6b7280;">WinSphere - Win Amazing Prizes</p>
     </div>
+  `,
+  
+  payoutRequest: (userName: string, amount: number) => `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #10b981;">💸 Payout Request Received</h2>
+      <p>Hi ${userName},</p>
+      <p>Your payout request has been received and is being processed.</p>
+      <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+        <p><strong>Amount:</strong> ₹${amount}</p>
+        <p><strong>Status:</strong> Pending Review</p>
+        <p><strong>Estimated Time:</strong> 3-5 business days</p>
+      </div>
+      <p>You'll receive another email once the payout is processed.</p>
+      <hr style="margin: 20px 0; border: none; border-top: 1px solid #e5e7eb;">
+      <p style="font-size: 12px; color: #6b7280;">WinSphere - Win Amazing Prizes</p>
+    </div>
   `
 }
 

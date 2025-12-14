@@ -17,8 +17,10 @@ import {
   Play,
   CheckCircle,
   DollarSign,
+  MessageSquare,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { AdminNotificationBell } from "@/components/admin/notification-bell"
 
 interface AdminSidebarProps {
   admin: {
@@ -35,6 +37,7 @@ const navigation = [
   { name: "Quizzes", href: "/admin/quizzes", icon: HelpCircle },
   { name: "KYC Requests", href: "/admin/kyc", icon: CheckCircle },
   { name: "Payouts", href: "/admin/payouts", icon: DollarSign },
+  { name: "Testimonials", href: "/admin/testimonials", icon: MessageSquare },
   { name: "Analytics", href: "/admin/analytics", icon: TrendingUp },
   { name: "Reports", href: "/admin/reports", icon: FileText },
   { name: "Winners", href: "/admin/winners", icon: Trophy },
@@ -83,6 +86,9 @@ export function AdminSidebar({ admin }: AdminSidebarProps) {
 
         {/* Admin Info */}
         <div className="border-t border-border p-4">
+          <div className="mb-4 flex items-center justify-between">
+            <AdminNotificationBell />
+          </div>
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
               <Shield className="h-5 w-5 text-primary" />

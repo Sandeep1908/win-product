@@ -44,6 +44,7 @@ export function Header() {
     { name: "Home", href: "/" },
     { name: "Raffles", href: "/raffles" },
     { name: "Winners", href: "/winners" },
+    { name: "Testimonials", href: "/testimonials" },
     { name: "Premium", href: "/premium" },
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
