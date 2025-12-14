@@ -6,6 +6,7 @@ import { Ticket } from '@/models/ticket'
 import { Raffle } from '@/models/raffle'
 import { getSession } from '@/lib/auth'
 import { addXP, checkAchievement } from '@/lib/gamification'
+import { UserLevel } from '@/models/user-achievement'
 
 export async function POST(request: Request) {
   try {
@@ -89,8 +90,18 @@ export async function POST(request: Request) {
         }
         await addXP(session.id, xpAmount, 'Passed quiz')
 
+        // Update quiz stats
+        let userLevel = await UserLevel.findOne({ userId: session.id })
+        if (!userLevel) {
+          userLevel = await UserLevel.create({ userId: session.id })
+        }
+        userLevel.totalQuizzesPassed += 1
+        await userLevel.save()
+
         // Check achievement
-        await checkAchievement(session.id, 'QUIZ_MASTER')
+        if (userLevel.totalQuizzesPassed >= 10) {
+          await checkAchievement(session.id, 'QUIZ_MASTER')
+        }
 
         // Send email
         try {

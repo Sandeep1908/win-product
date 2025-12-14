@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { connectDB } from "@/lib/db"
 import { Raffle } from "@/models/raffle"
 import { Ticket } from "@/models/ticket"
+import { checkAchievement } from "@/lib/gamification"
+import { UserLevel } from "@/models/user-achievement"
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -38,6 +40,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       winnerId: winningTicket.userId._id,
       winnerTicketId: winningTicket._id
     })
+
+    // Update gamification stats
+    try {
+      let userLevel = await UserLevel.findOne({ userId: winningTicket.userId._id })
+      if (!userLevel) {
+        userLevel = await UserLevel.create({ userId: winningTicket.userId._id })
+      }
+      
+      const isFirstWin = userLevel.totalWins === 0
+      userLevel.totalWins += 1
+      await userLevel.save()
+      
+      if (isFirstWin) {
+        await checkAchievement(winningTicket.userId._id.toString(), 'LUCKY_WINNER')
+      }
+    } catch (gamificationError) {
+      console.error('Failed to update gamification:', gamificationError)
+    }
 
     // Send winner notification email
     try {

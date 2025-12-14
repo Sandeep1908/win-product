@@ -90,12 +90,11 @@ export default function DashboardPage() {
       const data = await res.json()
       
       if (res.ok) {
+        setRewardClaimed(true)
         toast({
           title: "Reward Claimed!",
           description: `You earned ${data.xpAwarded} XP! Streak: ${data.streakDays} days`
         })
-        setRewardClaimed(true)
-        fetchDashboardData()
       } else {
         throw new Error(data.error || 'Failed to claim reward')
       }

@@ -44,12 +44,13 @@ export async function checkAchievement(userId: string, achievementId: string) {
     const existing = await UserAchievement.findOne({ userId, achievementId })
     if (existing) return false
     
-    const achievement = ACHIEVEMENTS[achievementId as keyof typeof ACHIEVEMENTS]
+    const achievementKey = achievementId.toUpperCase() as keyof typeof ACHIEVEMENTS
+    const achievement = ACHIEVEMENTS[achievementKey]
     if (!achievement) return false
     
     await UserAchievement.create({
       userId,
-      achievementId,
+      achievementId: achievement.id,
       isCompleted: true,
       progress: 100
     })

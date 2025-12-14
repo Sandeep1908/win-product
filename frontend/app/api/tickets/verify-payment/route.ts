@@ -7,6 +7,8 @@ import { User } from "@/models/user"
 import { getSession } from "@/lib/auth"
 import { verifyPaymentSignature, generateTicketNumber } from "@/lib/razorpay"
 import { paymentRateLimit } from "@/lib/rate-limit"
+import { checkAchievement } from "@/lib/gamification"
+import { UserLevel } from "@/models/user-achievement"
 // Email disabled
 
 export async function POST(request: Request) {
@@ -123,6 +125,27 @@ export async function POST(request: Request) {
     }
     
     console.log(`Tickets created for user ${session.id}:`, ticketNumbers)
+
+    // Update gamification stats
+    try {
+      let userLevel = await UserLevel.findOne({ userId: session.id })
+      if (!userLevel) {
+        userLevel = await UserLevel.create({ userId: session.id })
+      }
+      
+      const isFirstTicket = userLevel.totalTicketsPurchased === 0
+      userLevel.totalTicketsPurchased += transaction.ticketCount
+      await userLevel.save()
+      
+      if (isFirstTicket) {
+        await checkAchievement(session.id, 'FIRST_TICKET')
+      }
+      if (userLevel.totalTicketsPurchased >= 50) {
+        await checkAchievement(session.id, 'BIG_SPENDER')
+      }
+    } catch (gamificationError) {
+      console.error('Failed to update gamification:', gamificationError)
+    }
 
     return NextResponse.json({
       message: "Payment verified and tickets created",
