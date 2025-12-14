@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectDB } from '@/lib/db'
 import { UserLevel } from '@/models/user-achievement'
+import { UserProfile } from '@/models/social'
 import { getSession } from '@/lib/auth'
 import { addXP, updateStreak } from '@/lib/gamification'
 
@@ -34,6 +35,12 @@ export async function POST() {
     const totalXP = baseReward + streakBonus
     
     const result = await addXP(session.id, totalXP, 'Daily login reward')
+    
+    // Update social profile lastActive
+    await UserProfile.findOneAndUpdate(
+      { userId: session.id },
+      { lastActive: new Date() }
+    )
     
     return NextResponse.json({
       xpAwarded: totalXP,

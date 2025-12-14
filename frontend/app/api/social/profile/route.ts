@@ -19,6 +19,10 @@ export async function GET() {
         userId: session.id,
         displayName: session.name || 'User'
       })
+    } else {
+      // Update lastActive on profile view
+      profile.lastActive = new Date()
+      await profile.save()
     }
     
     // Get gamification stats from UserLevel

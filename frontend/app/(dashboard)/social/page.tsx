@@ -43,7 +43,7 @@ export default function SocialPage() {
       const res = await fetch('/api/social/profile')
       if (res.ok) {
         const data = await res.json()
-        setProfile(data.profile)
+        setProfile({ ...data.profile, ...data.stats })
         setFormData({
           displayName: data.profile.displayName,
           bio: data.profile.bio || '',
@@ -78,8 +78,7 @@ export default function SocialPage() {
         body: JSON.stringify(formData)
       })
       if (res.ok) {
-        const data = await res.json()
-        setProfile(data.profile)
+        await fetchProfile()
       }
     } catch (error) {
       console.error('Failed to update profile:', error)

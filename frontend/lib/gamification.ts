@@ -67,10 +67,13 @@ export async function checkAchievement(userId: string, achievementId: string) {
 export async function updateStreak(userId: string) {
   try {
     const userLevel = await UserLevel.findOne({ userId })
-    if (!userLevel) return
+    if (!userLevel) return 0
     
     const today = new Date()
-    const lastLogin = new Date(userLevel.lastLoginDate)
+    today.setHours(0, 0, 0, 0)
+    const lastLogin = new Date(userLevel.lastLoginDate || 0)
+    lastLogin.setHours(0, 0, 0, 0)
+    
     const daysDiff = Math.floor((today.getTime() - lastLogin.getTime()) / (1000 * 60 * 60 * 24))
     
     if (daysDiff === 1) {
@@ -78,8 +81,9 @@ export async function updateStreak(userId: string) {
     } else if (daysDiff > 1) {
       userLevel.streakDays = 1
     }
+    // If daysDiff === 0, keep current streak (already claimed today)
     
-    userLevel.lastLoginDate = today
+    userLevel.lastLoginDate = new Date()
     await userLevel.save()
     
     if (userLevel.streakDays === 7) {
